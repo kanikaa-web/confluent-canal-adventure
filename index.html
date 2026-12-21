@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Confluent Canal – Thermopile</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="shell">
+  <header>
+    <div><div class="tag">INDUSTRIAL ADVENTURE · 2D SIMULATION</div><h1>CONFLUENT CANAL <span>— THERMOPILE</span></h1></div>
+    <div class="level" id="levelName">LEVEL 1 · CALM DELTA</div>
+  </header>
+  <main>
+    <section class="play">
+      <canvas id="game" width="1000" height="650"></canvas>
+      <div class="screen" id="screen">
+        <div class="modal">
+          <div class="tag">DELTA RESTORATION PROJECT</div>
+          <h2 id="modalTitle">The canal has gone silent.</h2>
+          <p id="modalText">You are the engineer sent to restart the delta's thermopile network. Explore, collect repair parts, fix the station and restore the water gates.</p>
+          <button id="modalButton">BEGIN MISSION</button>
+        </div>
+      </div>
+      <div class="hint" id="hint">WASD / Arrow keys to move · E to interact</div>
+      <div class="touch-controls" id="touchControls" aria-label="Mobile game controls">
+        <div class="dpad-wrap">
+          <div class="control-label">MOVE</div>
+          <div class="dpad" aria-label="Movement controls">
+            <button class="move-btn up" data-key="arrowup" aria-label="Move up">▲</button>
+            <button class="move-btn left" data-key="arrowleft" aria-label="Move left">◀</button>
+            <button class="move-btn down" data-key="arrowdown" aria-label="Move down">▼</button>
+            <button class="move-btn right" data-key="arrowright" aria-label="Move right">▶</button>
+          </div>
+        </div>
+        <div class="action-controls">
+          <button id="touchInteract" class="action-btn interact-btn"><span class="keycap">E</span> INTERACT</button>
+          <div class="secondary-actions">
+            <button id="touchPause" class="action-btn">PAUSE</button>
+            <button id="touchRestart" class="action-btn">RESTART</button>
+          </div>
+        </div>
+      </div>
+    </section>
+    <aside>
+      <section class="card"><h3>MISSION BRIEF</h3><p id="mission">Find the missing fuse and repair the station.</p><div id="objectives" class="objectives"></div></section>
+      <section class="card"><h3>ENGINEER LOG</h3><p id="log">The station is offline. Find a way to restore it.</p><div class="meter"><div id="meterFill"></div></div><small id="meterText">Network output: 0%</small></section>
+      <section class="card"><h3>INVENTORY</h3><div id="inventory" class="inventory">Empty</div></section>
+      <section class="card"><h3>CONTROLS</h3><p><b>W A S D</b> / arrows or mobile direction pad — Move</p><p><b>E</b> or <b>INTERACT</b> — Interact</p><p><b>R</b> or <b>RESTART</b> — Restart level</p><p><b>ESC</b> or <b>PAUSE</b> — Pause</p></section>
+      <section class="card"><h3>HOW TO COMPLETE</h3><p>Read the mission steps. Walk close to a highlighted object and press <b>E</b>. Some objects only work after you collect the required part or activate another machine.</p></section>
+    </aside>
+  </main>
+  <footer>INVESTIGATE · REPAIR · RESTORE</footer>
+</div>
+<script src="script.js"></script>
+</body>
+</html>
