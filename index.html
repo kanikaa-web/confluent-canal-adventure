@@ -45,7 +45,14 @@
       </div>
     </section>
     <aside>
-      <section class="card"><h3>MISSION BRIEF</h3><p id="mission">Find the missing fuse and repair the station.</p><div id="objectives" class="objectives"></div></section>
+      <section class="card mission-card">
+        <h3>MISSION BRIEF</h3>
+        <p id="mission">Find the missing fuse and repair the station.</p>
+        <div class="objective-heading"><span>OBJECTIVE TRACKER</span><strong id="objectivePercent">0%</strong></div>
+        <div class="objective-progress-track" role="progressbar" aria-label="Mission objective progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="objectiveProgressTrack"><div id="objectiveProgressFill"></div></div>
+        <div id="objectives" class="objectives"></div>
+        <p id="objectiveStatus" class="objective-status" aria-live="polite">Your next task will be highlighted here.</p>
+      </section>
       <section class="card"><h3>ENGINEER LOG</h3><p id="log">The station is offline. Find a way to restore it.</p><div class="meter"><div id="meterFill"></div></div><small id="meterText">Network output: 0%</small></section>
       <section class="card"><h3>INVENTORY</h3><div id="inventory" class="inventory">Empty</div></section>
       <section class="card"><h3>CONTROLS</h3><p><b>W A S D</b> / arrows or mobile direction pad — Move</p><p><b>E</b> or <b>INTERACT</b> — Interact</p><p><b>R</b> or <b>RESTART</b> — Restart level</p><p><b>ESC</b> or <b>PAUSE</b> — Pause</p></section>

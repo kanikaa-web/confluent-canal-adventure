@@ -24,8 +24,6 @@ const W = 1000, H = 650;
 
 // MISSION TIMER
 let missionElapsedTime = 0;
-
-// Stores each completed mission's time for the final report.
 let missionResults = [];
 
 function formatMissionTime(time) {
@@ -43,81 +41,82 @@ function updateMissionTimer() {
     }
 }
 
+// MISSION DATA
 const maps = [
- {
-    name: 'CALM DELTA',
-    mission: 'Restart the abandoned starter station and open the first water gate.',
-    steps: [
-        'Find the spare fuse beside the storage shed.',
-        'Repair the thermopile control panel.',
-        'Turn the canal valve to open the auxiliary gate.'
-    ],
-    parts: [['Fuse', 180, 155]],
-    panel: [470, 290],
-    valve: [790, 475],
-    exit: [935, 325],
-    walls: [
-        [300, 90, 120, 70],
-        [600, 105, 90, 145],
-        [330, 430, 115, 65],
-        [650, 500, 100, 60]
-    ],
-    water: [[0, 240, 1000, 100]],
-    bridge: [420, 270, 170, 40]
- },
- {
-    name: 'BRAIDED DELTA',
-    mission: 'Reconnect two damaged stations and reopen the blocked canal route.',
-    steps: [
-        'Collect the coupling part near the west bank.',
-        'Repair the thermopile station.',
-        'Activate both canal valves.',
-        'Reach the restored east gate.'
-    ],
-    parts: [
-        ['Coupling', 160, 490],
-        ['Fuse', 360, 125]
-    ],
-    panel: [510, 315],
-    valve: [760, 145],
-    valve2: [785, 510],
-    exit: [940, 325],
-    walls: [
-        [250, 70, 95, 150],
-        [365, 410, 150, 70],
-        [620, 250, 90, 140],
-        [830, 270, 70, 75]
-    ],
-    water: [[0, 250, 1000, 125]],
-    bridge: [405, 295, 180, 42]
- },
- {
-    name: 'CRITICAL DELTA',
-    mission: "Restore the central power hub and restart the delta's main flood-control system.",
-    steps: [
-        'Collect the power cell from the maintenance bay.',
-        'Collect the control key near the old bridge.',
-        'Repair the central thermopile hub.',
-        'Activate the emergency control console.',
-        'Reach the main gate.'
-    ],
-    parts: [
-        ['Power cell', 160, 145],
-        ['Control key', 365, 520]
-    ],
-    panel: [510, 300],
-    console: [780, 165],
-    exit: [940, 500],
-    walls: [
-        [270, 80, 100, 140],
-        [390, 200, 90, 80],
-        [630, 330, 120, 100],
-        [730, 420, 90, 65],
-        [330, 440, 100, 60]
-    ],
-    water: [[0, 255, 1000, 145]],
-    bridge: [405, 300, 185, 44]
- }
+    {
+        name: 'CALM DELTA',
+        mission: 'Restart the abandoned starter station and open the first water gate.',
+        steps: [
+            'Find the spare fuse beside the storage shed.',
+            'Repair the thermopile control panel.',
+            'Turn the canal valve to open the auxiliary gate.'
+        ],
+        parts: [['Fuse', 180, 155]],
+        panel: [470, 290],
+        valve: [790, 475],
+        exit: [935, 325],
+        walls: [
+            [300, 90, 120, 70],
+            [600, 105, 90, 145],
+            [330, 430, 115, 65],
+            [650, 500, 100, 60]
+        ],
+        water: [[0, 240, 1000, 100]],
+        bridge: [420, 270, 170, 40]
+    },
+    {
+        name: 'BRAIDED DELTA',
+        mission: 'Reconnect two damaged stations and reopen the blocked canal route.',
+        steps: [
+            'Collect the coupling part near the west bank.',
+            'Repair the thermopile station.',
+            'Activate both canal valves.',
+            'Reach the restored east gate.'
+        ],
+        parts: [
+            ['Coupling', 160, 490],
+            ['Fuse', 360, 125]
+        ],
+        panel: [510, 315],
+        valve: [760, 145],
+        valve2: [785, 510],
+        exit: [940, 325],
+        walls: [
+            [250, 70, 95, 150],
+            [365, 410, 150, 70],
+            [620, 250, 90, 140],
+            [830, 270, 70, 75]
+        ],
+        water: [[0, 250, 1000, 125]],
+        bridge: [405, 295, 180, 42]
+    },
+    {
+        name: 'CRITICAL DELTA',
+        mission: "Restore the central power hub and restart the delta's main flood-control system.",
+        steps: [
+            'Collect the power cell from the maintenance bay.',
+            'Collect the control key near the old bridge.',
+            'Repair the central thermopile hub.',
+            'Activate the emergency control console.',
+            'Reach the main gate.'
+        ],
+        parts: [
+            ['Power cell', 160, 145],
+            ['Control key', 365, 520]
+        ],
+        panel: [510, 300],
+        console: [780, 165],
+        exit: [940, 500],
+        walls: [
+            [270, 80, 100, 140],
+            [390, 200, 90, 80],
+            [630, 330, 120, 100],
+            [730, 420, 90, 65],
+            [330, 440, 100, 60]
+        ],
+        water: [[0, 255, 1000, 145]],
+        bridge: [405, 300, 185, 44]
+    }
 ];
 
 // START LEVEL
@@ -132,8 +131,6 @@ function startLevel() {
     };
 
     inventory = [];
-
-    // Reset timer for every new mission
     missionElapsedTime = 0;
     updateMissionTimer();
 
@@ -212,7 +209,6 @@ function rectHit(p, r) {
 function blocked(p) {
     return walls.some(w => rectHit(p, w));
 }
-
 // INTERACTION
 function interact() {
     if (!running || paused || complete) return;
@@ -331,7 +327,6 @@ function finishLevel() {
 
     const finalTime = formatMissionTime(missionElapsedTime);
 
-    // Save this mission's result before moving to the next sector.
     missionResults[level] = missionElapsedTime;
 
     if (level < 2) {
@@ -346,9 +341,13 @@ function finishLevel() {
         );
     }
     else {
-        const totalSeconds = missionResults.reduce((sum, time) => sum + (time || 0), 0);
+        const totalSeconds = missionResults.reduce(
+            (sum, time) => sum + (time || 0), 0
+        );
+
         const reportLines = maps.map((mission, index) => {
             const time = missionResults[index] ?? 0;
+
             return `${index + 1}. ${mission.name}: ${formatMissionTime(time)} — COMPLETED`;
         });
 
@@ -371,66 +370,105 @@ function finishLevel() {
         );
     }
 }
-// OBJECTIVES
-function objectives() {
-    const m = maps[level];
-
-    let doneFlags = [];
+// OBJECTIVE TRACKER
+function getObjectiveFlags() {
+    const doneFlags = [];
 
     if (level === 0) {
-        doneFlags = [
+        doneFlags.push(
             items.every(x => x.got),
             progress.panel,
             progress.valves > 0
-        ];
+        );
     }
 
     if (level === 1) {
-        doneFlags = [
+        doneFlags.push(
             items.every(x => x.got),
             progress.panel,
             progress.valves >= 2,
             complete
-        ];
+        );
     }
 
     if (level === 2) {
-        doneFlags = [
+        doneFlags.push(
             items.some(x => x.name === 'Power cell' && x.got),
             items.some(x => x.name === 'Control key' && x.got),
             progress.panel,
             progress.console,
             complete
-        ];
+        );
     }
 
-    const firstPending = doneFlags.findIndex(x => !x);
+    return doneFlags;
+}
+
+function objectives() {
+    const m = maps[level];
+    const doneFlags = getObjectiveFlags();
+
+    const firstPending = doneFlags.findIndex(flag => !flag);
 
     return m.steps.map((step, i) => {
         const done = !!doneFlags[i];
-        const cls = done ? 'done' : (i === firstPending ? 'active' : '');
 
-        return `<div class="obj ${cls}">${done ? '✓' : '○'} ${step}</div>`;
+        let cls = '';
+        let status = 'UP NEXT';
+        let symbol = '○';
+
+        if (done) {
+            cls = 'done';
+            status = 'COMPLETE';
+            symbol = '✓';
+        }
+        else if (i === firstPending) {
+            cls = 'active';
+            status = 'CURRENT';
+            symbol = '●';
+        }
+
+        return `
+            <div class="obj ${cls}">
+                <span class="obj-symbol">${symbol}</span>
+                <span class="obj-text">${step}</span>
+                <span class="obj-status">${status}</span>
+            </div>
+        `;
     }).join('');
 }
 
+// MISSION PROGRESS
 function updateUI() {
     $('objectives').innerHTML = objectives();
+
     $('log').textContent = logText;
 
     $('inventory').textContent =
         inventory.length ? inventory.join(' · ') : 'Empty';
 
-    let total = maps[level].steps.length;
+    const total = maps[level].steps.length;
+    const done = getObjectiveFlags().filter(Boolean).length;
 
-    let done = [
-        ...$('objectives').querySelectorAll('.done')
-    ].length;
+    const percentage = Math.round((done / total) * 100);
 
-    $('meterFill').style.width = (done / total * 100) + '%';
+    $('meterFill').style.width = percentage + '%';
 
     $('meterText').textContent =
-        `Mission progress: ${done} / ${total} objectives`;
+        `Mission progress: ${percentage}% (${done}/${total} objectives)`;
+
+    // Show the next objective
+    const nextIndex = getObjectiveFlags().findIndex(flag => !flag);
+
+    const nextObjective = nextIndex === -1
+        ? 'All objectives completed!'
+        : maps[level].steps[nextIndex];
+
+    const nextElement = $('nextObjective');
+
+    if (nextElement) {
+        nextElement.textContent = nextObjective;
+    }
 }
 
 // PLAYER MOVEMENT
@@ -789,6 +827,7 @@ function draw() {
         ctx.fillText(label, player.x, player.y - 47);
     }
 }
+
 // MAIN GAME LOOP
 function loop(t) {
     let dt = Math.min((t - last) / 1000 || 0, .04);

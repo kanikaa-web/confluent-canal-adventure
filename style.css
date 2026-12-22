@@ -49,3 +49,26 @@
   letter-spacing: 1px;
   pointer-events: none;
 }
+
+/* Enhanced mission objective tracker */
+.objective-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:16px;color:#a8c9ca;font-size:10px;font-weight:800;letter-spacing:1.4px}
+.objective-heading strong{color:#78eadb;font-size:15px;letter-spacing:.4px}
+.objective-progress-track{height:9px;margin:9px 0 12px;background:#203c45;border:1px solid #315965;border-radius:20px;overflow:hidden}
+#objectiveProgressFill{height:100%;width:0;background:linear-gradient(90deg,#35aeca,#6be6a2);border-radius:20px;box-shadow:0 0 12px #58d9bd88;transition:width .45s ease}
+.objectives{gap:8px}
+.obj{display:grid;grid-template-columns:20px minmax(0,1fr);column-gap:7px;row-gap:4px;align-items:start;padding:10px;border:1px solid #29434b;border-left:3px solid #56717a;transition:background .2s,border-color .2s,transform .2s}
+.obj-icon{grid-row:1 / span 2;display:grid;place-items:center;width:19px;height:19px;border-radius:50%;background:#203b43;font-size:11px;font-weight:900}
+.obj-copy{font-size:12px;line-height:1.45}
+.obj-state{font-size:9px;font-weight:800;letter-spacing:1px;color:#91aeb0}
+.obj.done{background:#102f2b;border-color:#2a6c56;border-left-color:#65dfa1}
+.obj.done .obj-icon{background:#245a47;color:#9bffca}
+.obj.done .obj-state{color:#8ce9b8}
+.obj.active{background:#302a20;border-color:#745b35;border-left-color:#f2b45f;transform:translateX(2px)}
+.obj.active .obj-icon{background:#73532d;color:#ffe0a8}
+.obj.active .obj-state{color:#ffd18a}
+.obj.pending{opacity:.82}
+.objective-status{margin:12px 0 0!important;padding:9px 10px;border:1px solid #31545b;border-radius:7px;background:#0a2028;color:#a9c9ca!important;font-size:10px!important;font-weight:700;letter-spacing:.25px}
+.objective-status.is-complete{border-color:#398765;background:#103329;color:#9af0bd!important}
+.objective-pulse{animation:objectivePulse .55s ease}
+@keyframes objectivePulse{0%{transform:scale(1);box-shadow:0 0 0 #65d8d000}45%{transform:scale(1.015);box-shadow:0 0 16px #65d8d055}100%{transform:scale(1);box-shadow:0 0 0 #65d8d000}}
+@media(prefers-reduced-motion:reduce){#objectiveProgressFill,.obj{transition:none}.objective-pulse{animation:none}}
