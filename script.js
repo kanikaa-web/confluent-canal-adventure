@@ -25,6 +25,9 @@ const W = 1000, H = 650;
 // MISSION TIMER
 let missionElapsedTime = 0;
 
+// Stores each completed mission's time for the final report.
+let missionResults = [];
+
 function formatMissionTime(time) {
     const minutes = Math.floor(time / 60);
     const seconds = Math.floor(time % 60);
@@ -328,6 +331,9 @@ function finishLevel() {
 
     const finalTime = formatMissionTime(missionElapsedTime);
 
+    // Save this mission's result before moving to the next sector.
+    missionResults[level] = missionElapsedTime;
+
     if (level < 2) {
         show(
             'SECTOR RESTORED',
@@ -340,18 +346,31 @@ function finishLevel() {
         );
     }
     else {
+        const totalSeconds = missionResults.reduce((sum, time) => sum + (time || 0), 0);
+        const reportLines = maps.map((mission, index) => {
+            const time = missionResults[index] ?? 0;
+            return `${index + 1}. ${mission.name}: ${formatMissionTime(time)} — COMPLETED`;
+        });
+
+        const report =
+            `MISSION PERFORMANCE REPORT\n\n` +
+            reportLines.join('\n') +
+            `\n\nTotal completion time: ${formatMissionTime(totalSeconds)}` +
+            `\nMissions completed: ${missionResults.filter(time => Number.isFinite(time)).length}/3` +
+            `\n\nThe confluent canal system has been restored!`;
+
         show(
             'DELTA NETWORK RESTORED',
-            `All three sectors are online!\nYou have restored the confluent canal system!\n\nFinal mission time: ${finalTime}`,
+            report,
             'PLAY AGAIN',
             () => {
                 level = 0;
+                missionResults = [];
                 startLevel();
             }
         );
     }
 }
-
 // OBJECTIVES
 function objectives() {
     const m = maps[level];
@@ -453,12 +472,10 @@ function update(dt) {
 
     worldTime += dt;
 
-    // Timer runs only while the mission is active
     missionElapsedTime += dt;
 
     updateMissionTimer();
 }
-
 function rounded(x, y, w, h, r, color, stroke) {
     ctx.fillStyle = color;
     ctx.beginPath();
@@ -772,7 +789,6 @@ function draw() {
         ctx.fillText(label, player.x, player.y - 47);
     }
 }
-
 // MAIN GAME LOOP
 function loop(t) {
     let dt = Math.min((t - last) / 1000 || 0, .04);
