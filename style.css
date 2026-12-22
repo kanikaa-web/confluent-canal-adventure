@@ -72,3 +72,12 @@
 .objective-pulse{animation:objectivePulse .55s ease}
 @keyframes objectivePulse{0%{transform:scale(1);box-shadow:0 0 0 #65d8d000}45%{transform:scale(1.015);box-shadow:0 0 16px #65d8d055}100%{transform:scale(1);box-shadow:0 0 0 #65d8d000}}
 @media(prefers-reduced-motion:reduce){#objectiveProgressFill,.obj{transition:none}.objective-pulse{animation:none}}
+
+
+/* Live mission analytics dashboard */
+.analytics-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.analytics-stat{min-width:0;padding:10px 8px;border:1px solid #294f58;border-radius:8px;background:#0a2029;display:flex;flex-direction:column;gap:5px}
+.analytics-stat strong{font-size:19px;color:#78eadb;letter-spacing:.3px}
+.analytics-stat span{font-size:8px;font-weight:800;letter-spacing:1px;color:#91aeb0}
+.analytics-summary{margin-top:10px!important;padding:9px 10px;border-radius:7px;background:#0a2028;border:1px solid #31545b;color:#b6d0d0!important;font-size:10px!important}
+@media(max-width:600px){.analytics-stat strong{font-size:17px}.analytics-stat{padding:9px 7px}}

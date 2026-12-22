@@ -41,6 +41,34 @@ function updateMissionTimer() {
     }
 }
 
+// LIVE MISSION ANALYTICS
+function updateAnalytics() {
+    const completed = missionResults.filter(time => Number.isFinite(time)).length;
+    const flags = maps[level] ? getObjectiveFlags() : [];
+    const progressPercent = flags.length
+        ? Math.round((flags.filter(Boolean).length / flags.length) * 100)
+        : 0;
+    const completedTimes = missionResults.filter(time => Number.isFinite(time));
+    const fastest = completedTimes.length ? Math.min(...completedTimes) : null;
+
+    const completedEl = $('analyticsCompleted');
+    const currentEl = $('analyticsCurrent');
+    const timeEl = $('analyticsTime');
+    const bestEl = $('analyticsBest');
+    const summaryEl = $('analyticsSummary');
+
+    if (completedEl) completedEl.textContent = `${completed}/3`;
+    if (currentEl) currentEl.textContent = `${progressPercent}%`;
+    if (timeEl) timeEl.textContent = formatMissionTime(missionElapsedTime);
+    if (bestEl) bestEl.textContent = fastest === null ? '--:--' : formatMissionTime(fastest);
+
+    if (summaryEl) {
+        summaryEl.textContent = completed === 3
+            ? 'All sectors restored. Full mission record achieved.'
+            : `${3 - completed} mission${3 - completed === 1 ? '' : 's'} remaining. Keep restoring the canal network.`;
+    }
+}
+
 // MISSION DATA
 const maps = [
     {
@@ -328,6 +356,7 @@ function finishLevel() {
     const finalTime = formatMissionTime(missionElapsedTime);
 
     missionResults[level] = missionElapsedTime;
+    updateAnalytics();
 
     if (level < 2) {
         show(
@@ -407,68 +436,56 @@ function getObjectiveFlags() {
 function objectives() {
     const m = maps[level];
     const doneFlags = getObjectiveFlags();
-
     const firstPending = doneFlags.findIndex(flag => !flag);
 
     return m.steps.map((step, i) => {
         const done = !!doneFlags[i];
-
-        let cls = '';
-        let status = 'UP NEXT';
-        let symbol = '○';
-
-        if (done) {
-            cls = 'done';
-            status = 'COMPLETE';
-            symbol = '✓';
-        }
-        else if (i === firstPending) {
-            cls = 'active';
-            status = 'CURRENT';
-            symbol = '●';
-        }
+        const active = !done && i === firstPending;
+        const cls = done ? 'done' : active ? 'active' : 'pending';
+        const symbol = done ? '✓' : active ? '●' : '○';
+        const status = done ? 'COMPLETE' : active ? 'CURRENT TASK' : 'UP NEXT';
 
         return `
             <div class="obj ${cls}">
-                <span class="obj-symbol">${symbol}</span>
-                <span class="obj-text">${step}</span>
-                <span class="obj-status">${status}</span>
+                <span class="obj-icon">${symbol}</span>
+                <span class="obj-copy">${step}</span>
+                <span class="obj-state">${status}</span>
             </div>
         `;
     }).join('');
 }
 
-// MISSION PROGRESS
+// MISSION PROGRESS + ANALYTICS
 function updateUI() {
+    const flags = getObjectiveFlags();
+    const total = maps[level].steps.length;
+    const done = flags.filter(Boolean).length;
+    const percentage = Math.round((done / total) * 100);
+
     $('objectives').innerHTML = objectives();
 
-    $('log').textContent = logText;
+    const percentEl = $('objectivePercent');
+    const fillEl = $('objectiveProgressFill');
+    const trackEl = $('objectiveProgressTrack');
+    const statusEl = $('objectiveStatus');
 
+    if (percentEl) percentEl.textContent = `${percentage}%`;
+    if (fillEl) fillEl.style.width = `${percentage}%`;
+    if (trackEl) trackEl.setAttribute('aria-valuenow', String(percentage));
+
+    if (statusEl) {
+        const nextIndex = flags.findIndex(flag => !flag);
+        statusEl.textContent = nextIndex === -1
+            ? 'All mission objectives completed. Proceed to the restored gate.'
+            : `NEXT TASK: ${maps[level].steps[nextIndex]}`;
+        statusEl.classList.toggle('is-complete', nextIndex === -1);
+    }
+
+    $('log').textContent = logText;
     $('inventory').textContent =
         inventory.length ? inventory.join(' · ') : 'Empty';
 
-    const total = maps[level].steps.length;
-    const done = getObjectiveFlags().filter(Boolean).length;
-
-    const percentage = Math.round((done / total) * 100);
-
-    $('meterFill').style.width = percentage + '%';
-
-    $('meterText').textContent =
-        `Mission progress: ${percentage}% (${done}/${total} objectives)`;
-
-    // Show the next objective
-    const nextIndex = getObjectiveFlags().findIndex(flag => !flag);
-
-    const nextObjective = nextIndex === -1
-        ? 'All objectives completed!'
-        : maps[level].steps[nextIndex];
-
-    const nextElement = $('nextObjective');
-
-    if (nextElement) {
-        nextElement.textContent = nextObjective;
-    }
+    updateAnalytics();
 }
 
 // PLAYER MOVEMENT
@@ -513,6 +530,7 @@ function update(dt) {
     missionElapsedTime += dt;
 
     updateMissionTimer();
+    updateAnalytics();
 }
 function rounded(x, y, w, h, r, color, stroke) {
     ctx.fillStyle = color;
