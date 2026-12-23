@@ -254,6 +254,82 @@ function updateThermalSimulation(dt) {
   }
 }
 
+function triggerEmpPulse() {
+  const empDef = state.def.emp;
+  state.emp.timer = empDef.interval;
+  state.emp.warning = false;
+  state.emp.flash = 1.0;
+  state.screenShake = Math.max(state.screenShake, 7);
+
+  state.emp.waves.push({
+    x: empDef.origin.x,
+    y: empDef.origin.y,
+    r: 18,
+    maxR: 680,
+    life: 0.95,
+    maxLife: 0.95
+  });
+
+  // Lock the most recently used switch (temporarily disables toggling it)
+  const target = state.lastUsedSwitchId ? findSwitch(state.lastUsedSwitchId) : null;
+  if (target) {
+    target.lockTimer = Math.max(target.lockTimer, empDef.lockDuration);
+    state.empLocksCount++;
+    addPopup(target.x, target.y - 34, `EMP LOCK ${empDef.lockDuration.toFixed(1)}s`, '#e3a8ff');
+    spawnBurst(target.x, target.y, '#c07dff', 18, 120, 3.3);
+    setLog(
+      `EMP PULSE! Most recently used switch (${target.label}) locked for ${empDef.lockDuration.toFixed(1)}s.`
+    );
+  } else {
+    addPopup(empDef.origin.x, empDef.origin.y - 24, 'EMP DISCHARGE · SAFE', '#9be7ff');
+    spawnBurst(empDef.origin.x, empDef.origin.y, '#7bd9ff', 14, 110, 3);
+    setLog('EMP pulse fired with no active switch used yet — all switches remain unlocked.');
+  }
+}
+
+function updateEmpSystem(dt) {
+  const empDef = state.def.emp;
+  state.emp.flash = Math.max(0, state.emp.flash - dt * 2.2);
+
+  // Decrement switch lock timers
+  for (const sw of state.switches) {
+    if (sw.lockTimer > 0) {
+      sw.lockTimer = Math.max(0, sw.lockTimer - dt);
+      if (sw.lockTimer === 0) {
+        addPopup(sw.x, sw.y - 24, `${sw.label} UNLOCKED`, '#86f2ff');
+        spawnBurst(sw.x, sw.y, '#75e4ff', 8, 70, 2.5);
+      }
+    }
+  }
+
+  // Advance expanding EMP shockwave rings
+  for (let i = state.emp.waves.length - 1; i >= 0; i--) {
+    const w = state.emp.waves[i];
+    w.life -= dt;
+    const progress = 1 - w.life / w.maxLife;
+    w.r = 18 + (w.maxR - 18) * progress;
+    if (w.life <= 0) state.emp.waves.splice(i, 1);
+  }
+
+  // Countdown to next EMP pulse
+  state.emp.timer -= dt;
+  const wasWarning = state.emp.warning;
+  state.emp.warning = state.emp.timer <= empDef.warnTime;
+
+  if (!wasWarning && state.emp.warning) {
+    const lastSw = state.lastUsedSwitchId ? findSwitch(state.lastUsedSwitchId) : null;
+    setLog(
+      lastSw
+        ? `EMP WARNING! ${lastSw.label} will lock in ${empDef.warnTime.toFixed(0)}s.`
+        : `EMP WARNING! Pulse incoming in ${empDef.warnTime.toFixed(0)}s.`
+    );
+  }
+
+  if (state.emp.timer <= 0) {
+    triggerEmpPulse();
+  }
+}
+
 function updateParticles(dt) {
   for (let i = state.particles.length - 1; i >= 0; i--) {
     const p = state.particles[i];
@@ -291,6 +367,7 @@ function update(dt) {
   state.elapsed += dt;
   state.worldTime += dt;
   updateThermalSimulation(dt);
+  updateEmpSystem(dt);
   updateParticles(dt);
 }
 
