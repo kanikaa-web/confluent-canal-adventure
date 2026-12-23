@@ -513,5 +513,215 @@ function loop(timestamp) {
   requestAnimationFrame(loop);
 }
 
+// Nearby interaction for keyboard E / Space / Touch button
+function interactNearest() {
+  if (!state || mode !== 'playing') return;
+  const p = state.player;
+
+  // Check nearest switch first if within reach
+  let bestSwitch = null;
+  let bestDist = 72;
+  for (const s of state.switches) {
+    const d = dist(p.x, p.y, s.x, s.y);
+    if (d < bestDist) {
+      bestDist = d;
+      bestSwitch = s;
+    }
+  }
+  if (bestSwitch) {
+    toggleSwitch(bestSwitch, 'E');
+    return;
+  }
+
+  // Otherwise check nearest ember to stoke
+  let bestEmber = null;
+  bestDist = 80;
+  for (const e of state.embers) {
+    const d = dist(p.x, p.y, e.x, e.y);
+    if (d < bestDist) {
+      bestDist = d;
+      bestEmber = e;
+    }
+  }
+  if (bestEmber) {
+    stokeEmber(bestEmber, false);
+    return;
+  }
+
+  setLog('Move closer to a switch or ember to press E — or click any node directly!');
+}
+
+function getCanvasPoint(evt) {
+  const rect = canvas.getBoundingClientRect();
+  return {
+    x: (evt.clientX - rect.left) * (WORLD_W / rect.width),
+    y: (evt.clientY - rect.top) * (WORLD_H / rect.height)
+  };
+}
+
+function findPointerTarget(pt) {
+  if (!state) return null;
+  for (const s of state.switches) {
+    if (dist(pt.x, pt.y, s.x, s.y) <= s.r + 12) {
+      const label = s.lockTimer > 0
+        ? `LOCKED ${s.lockTimer.toFixed(1)}s`
+        : `CLICK TO ${s.on ? 'CLOSE' : 'OPEN'} ${s.label}`;
+      return { type: 'switch', id: s.id, x: s.x, y: s.y, label, node: s };
+    }
+  }
+  for (const e of state.embers) {
+    if (dist(pt.x, pt.y, e.x, e.y) <= e.r + 12) {
+      return {
+        type: 'ember',
+        id: e.id,
+        x: e.x,
+        y: e.y,
+        label: e.stokeCooldown > 0 ? 'STOKING...' : `CLICK TO STOKE ${e.id}`,
+        node: e
+      };
+    }
+  }
+  return null;
+}
+
+function togglePause() {
+  if (mode === 'playing') {
+    mode = 'paused';
+    if (typeof showModal === 'function') {
+      showModal({
+        tag: 'PAUSED',
+        title: 'Simulation Paused',
+        text: 'Your braided delta state is preserved. Resume whenever you are ready.',
+        primaryText: 'RESUME',
+        onPrimary: () => {
+          mode = 'playing';
+          $('screen').classList.add('hide');
+        },
+        altText: 'RESTART LEVEL',
+        onAlt: () => startLevel(currentLevel)
+      });
+    }
+  } else if (mode === 'paused') {
+    mode = 'playing';
+    const screen = $('screen');
+    if (screen) screen.classList.add('hide');
+  }
+}
+
+// Mouse controls on canvas
+canvas.addEventListener('mousemove', evt => {
+  if (!state || mode !== 'playing') {
+    canvas.classList.remove('pointer');
+    if (state) state.hover = null;
+    return;
+  }
+  const hit = findPointerTarget(getCanvasPoint(evt));
+  state.hover = hit;
+  canvas.classList.toggle('pointer', Boolean(hit));
+});
+
+canvas.addEventListener('mouseleave', () => {
+  canvas.classList.remove('pointer');
+  if (state) state.hover = null;
+});
+
+canvas.addEventListener('pointerdown', evt => {
+  if (!state || mode !== 'playing') return;
+  const hit = findPointerTarget(getCanvasPoint(evt));
+  if (!hit) return;
+  if (hit.type === 'switch') {
+    toggleSwitch(hit.node, 'mouse');
+  } else if (hit.type === 'ember') {
+    stokeEmber(hit.node, true);
+  }
+});
+
+// Keyboard controls
+window.addEventListener('keydown', evt => {
+  const k = evt.key.toLowerCase();
+  if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) {
+    evt.preventDefault();
+  }
+  keys[k] = true;
+
+  if (k === 'm' && typeof HydraAudio !== 'undefined') {
+    const muted = HydraAudio.toggleMute();
+    const btn = $('muteBtn');
+    if (btn) {
+      btn.textContent = muted ? 'SFX OFF' : 'SFX ON';
+      btn.classList.toggle('muted', muted);
+    }
+    return;
+  }
+
+  if (k === 'r' && (mode === 'playing' || mode === 'paused' || mode === 'lose' || mode === 'win')) {
+    startLevel(currentLevel);
+    return;
+  }
+
+  if (k === 'escape' || k === 'p') {
+    if (mode === 'playing' || mode === 'paused') togglePause();
+    return;
+  }
+
+  if (mode !== 'playing' || !state) return;
+
+  if (k === 'e' || k === ' ') {
+    interactNearest();
+    return;
+  }
+
+  // Hotkeys 1-4 toggle switches directly
+  if (['1', '2', '3', '4'].includes(k)) {
+    const sw = state.switches.find(s => s.key === k);
+    if (sw) toggleSwitch(sw, `key ${k}`);
+  }
+});
+
+window.addEventListener('keyup', evt => {
+  keys[evt.key.toLowerCase()] = false;
+});
+
+// Mobile touch controls
+function bindTouchControls() {
+  const moveButtons = document.querySelectorAll('.move-btn');
+  const releaseBtn = btn => {
+    keys[btn.dataset.key] = false;
+    btn.classList.remove('active');
+  };
+
+  moveButtons.forEach(btn => {
+    btn.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      keys[btn.dataset.key] = true;
+      btn.classList.add('active');
+      if (btn.setPointerCapture && e.pointerId !== undefined) {
+        try { btn.setPointerCapture(e.pointerId); } catch (_) {}
+      }
+    });
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(type => {
+      btn.addEventListener(type, e => {
+        if (e) e.preventDefault();
+        releaseBtn(btn);
+      });
+    });
+    btn.addEventListener('contextmenu', e => e.preventDefault());
+  });
+
+  const interactBtn = $('touchInteract');
+  if (interactBtn) interactBtn.addEventListener('click', () => interactNearest());
+  const pauseBtn = $('touchPause');
+  if (pauseBtn) pauseBtn.addEventListener('click', () => togglePause());
+  const restartBtn = $('touchRestart');
+  if (restartBtn) restartBtn.addEventListener('click', () => startLevel(currentLevel));
+
+  window.addEventListener('blur', () => {
+    Object.keys(keys).forEach(k => { keys[k] = false; });
+    moveButtons.forEach(releaseBtn);
+  });
+}
+
+bindTouchControls();
+
 state = createLevelState(0);
 requestAnimationFrame(loop);
