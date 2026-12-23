@@ -774,6 +774,27 @@ window.addEventListener('keydown', evt => {
     return;
   }
 
+  // Q toggles the next available unlocked switch (helps reroute quickly during EMP locks)
+  if (k === 'q') {
+    const candidates = state.switches.filter(s => s.lockTimer <= 0 && s.id !== state.lastUsedSwitchId);
+    const nextOff = candidates.find(s => !s.on) || candidates[0];
+    if (nextOff) toggleSwitch(nextOff, 'key Q');
+    else setLog('No alternate unlocked switch available right now.');
+    return;
+  }
+
+  // F quick-stokes the coldest ready ember
+  if (k === 'f') {
+    const ready = state.embers.filter(e => e.stokeCooldown <= 0).sort((a, b) => a.heat - b.heat);
+    if (ready.length) {
+      const isClose = dist(state.player.x, state.player.y, ready[0].x, ready[0].y) < 88;
+      stokeEmber(ready[0], !isClose);
+    } else {
+      setLog('All embers are still recharging their stoke cooldown.');
+    }
+    return;
+  }
+
   // Hotkeys 1-4 toggle switches directly
   if (['1', '2', '3', '4'].includes(k)) {
     const sw = state.switches.find(s => s.key === k);
