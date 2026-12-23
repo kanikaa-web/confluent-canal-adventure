@@ -383,23 +383,40 @@ function movePlayer(dt) {
   p.facingY = dy;
   p.stepPhase += dt * 11;
 
-  const stepX = p.x + dx * p.speed * dt;
+  const moveSpeed = p.slowed ? p.speed * 0.68 : p.speed;
+  const stepX = p.x + dx * moveSpeed * dt;
   if (!isPlayerBlocked(stepX, p.y, p.r)) {
     p.x = stepX;
   }
-  const stepY = p.y + dy * p.speed * dt;
+  const stepY = p.y + dy * moveSpeed * dt;
   if (!isPlayerBlocked(p.x, stepY, p.r)) {
     p.y = stepY;
+  }
+
+  if (p.slowed && Math.random() < dt * 10) {
+    state.particles.push({
+      x: p.x + (Math.random() - 0.5) * 14,
+      y: p.y + 10,
+      vx: -dx * 28 + (Math.random() - 0.5) * 18,
+      vy: -dy * 28 + (Math.random() - 0.5) * 18,
+      life: 0.35,
+      maxLife: 0.35,
+      size: 3.2,
+      color: 'rgba(181, 138, 66, 0.72)',
+      gravity: 0
+    });
   }
 }
 
 function updateFloodgates(dt) {
   const p = state.player;
   state.invulnTimer = Math.max(0, state.invulnTimer - dt);
+  let onSlick = false;
 
   for (const fg of state.floodgates) {
     fg.timer = (fg.timer + dt) % fg.cycle;
     fg.hitCooldown = Math.max(0, fg.hitCooldown - dt);
+    fg.slickTimer = Math.max(0, fg.slickTimer - dt);
 
     const activeStart = fg.cycle - fg.activeTime;
     const warnStart = activeStart - fg.warnTime;
@@ -421,6 +438,15 @@ function updateFloodgates(dt) {
       state.screenShake = Math.max(state.screenShake, 4.5);
       spawnBurst(fg.x + fg.w / 2, fg.y + fg.h / 2, '#c59b4f', 12, 85, 4);
       setLog(`${fg.label} surged with silt! Keep clear and watch ${fg.pileId} output.`);
+    }
+
+    // Leave temporary slick residue after floodgate retracts
+    if (prevState === 'active' && fg.state !== 'active') {
+      fg.slickTimer = 3.2;
+    }
+
+    if (fg.slickTimer > 0 && fg.state === 'idle' && circleHitsRect(p.x, p.y, p.r, fg)) {
+      onSlick = true;
     }
 
     // Active silt swirl particles
@@ -469,6 +495,7 @@ function updateFloodgates(dt) {
       setLog(`Hit by ${fg.label}! Integrity down to ${state.integrity}%.`);
     }
   }
+  p.slowed = onSlick;
 }
 
 function collectSurgeCore() {

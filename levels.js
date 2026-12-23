@@ -303,7 +303,8 @@ function createLevelState(levelIndex) {
       speed: 225,
       facingX: 1,
       facingY: 0,
-      stepPhase: 0
+      stepPhase: 0,
+      slowed: false
     },
     embers: def.embers.map(e => ({ ...e, stokeCooldown: 0, stokeFlash: 0 })),
     switches: def.switches.map(s => ({ ...s, lockTimer: 0, toggleFlash: 0, flowStrength: 0 })),
@@ -314,7 +315,8 @@ function createLevelState(levelIndex) {
       timer: f.phase,
       state: 'idle', // 'idle' | 'warning' | 'active'
       stateProgress: 0,
-      hitCooldown: 0
+      hitCooldown: 0,
+      slickTimer: 0
     })),
     emp: {
       timer: def.emp.interval,

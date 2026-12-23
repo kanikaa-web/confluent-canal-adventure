@@ -615,10 +615,19 @@ function drawFloodgates(ctx, state) {
     if (fg.state === 'idle') {
       // Recessed sluice track on aqueduct floor
       drawRoundedRect(ctx, fg.x, fg.y, fg.w, fg.h, 6, 'rgba(34, 48, 52, 0.45)', 'rgba(130, 118, 86, 0.45)', 1.5);
-      ctx.fillStyle = 'rgba(196, 174, 126, 0.45)';
-      ctx.font = 'bold 9px "Segoe UI", Arial';
-      ctx.textAlign = 'center';
-      ctx.fillText(fg.label, fg.x + fg.w / 2, fg.y + fg.h / 2 + 3);
+      if (fg.slickTimer > 0) {
+        const a = Math.min(0.65, fg.slickTimer / 3.2);
+        drawRoundedRect(ctx, fg.x + 2, fg.y + 4, fg.w - 4, fg.h - 8, 8, `rgba(148, 108, 44, ${a})`, null, 0);
+        ctx.fillStyle = `rgba(255, 224, 152, ${a + 0.15})`;
+        ctx.font = 'bold 8.5px "Segoe UI", Arial';
+        ctx.textAlign = 'center';
+        ctx.fillText('SLICK', fg.x + fg.w / 2, fg.y + fg.h / 2 + 3);
+      } else {
+        ctx.fillStyle = 'rgba(196, 174, 126, 0.45)';
+        ctx.font = 'bold 9px "Segoe UI", Arial';
+        ctx.textAlign = 'center';
+        ctx.fillText(fg.label, fg.x + fg.w / 2, fg.y + fg.h / 2 + 3);
+      }
       ctx.restore();
       continue;
     }
