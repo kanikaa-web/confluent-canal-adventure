@@ -330,6 +330,135 @@ function updateEmpSystem(dt) {
   }
 }
 
+// Circle-rectangle collision helper
+function circleHitsRect(cx, cy, r, rect) {
+  const nearestX = clamp(cx, rect.x, rect.x + rect.w);
+  const nearestY = clamp(cy, rect.y, rect.y + rect.h);
+  const dx = cx - nearestX;
+  const dy = cy - nearestY;
+  return dx * dx + dy * dy < r * r;
+}
+
+function isPlayerBlocked(x, y, r) {
+  // World masonry border
+  if (x - r < 24 || x + r > WORLD_W - 24 || y - r < 24 || y + r > WORLD_H - 24) {
+    return true;
+  }
+  // Stone divider walls & bulkheads
+  for (const w of state.def.walls) {
+    if (circleHitsRect(x, y, r, w)) return true;
+  }
+  // Closed auxiliary doors physically block passage until powered open
+  for (const d of state.doors) {
+    if (!d.open && circleHitsRect(x, y, r, d)) return true;
+  }
+  return false;
+}
+
+function movePlayer(dt) {
+  const p = state.player;
+  let dx = 0;
+  let dy = 0;
+  if (keys.a || keys.arrowleft) dx -= 1;
+  if (keys.d || keys.arrowright) dx += 1;
+  if (keys.w || keys.arrowup) dy -= 1;
+  if (keys.s || keys.arrowdown) dy += 1;
+
+  if (dx === 0 && dy === 0) return;
+
+  const len = Math.hypot(dx, dy);
+  dx /= len;
+  dy /= len;
+  p.facingX = dx;
+  p.facingY = dy;
+  p.stepPhase += dt * 11;
+
+  const stepX = p.x + dx * p.speed * dt;
+  if (!isPlayerBlocked(stepX, p.y, p.r)) {
+    p.x = stepX;
+  }
+  const stepY = p.y + dy * p.speed * dt;
+  if (!isPlayerBlocked(p.x, stepY, p.r)) {
+    p.y = stepY;
+  }
+}
+
+function updateFloodgates(dt) {
+  const p = state.player;
+  state.invulnTimer = Math.max(0, state.invulnTimer - dt);
+
+  for (const fg of state.floodgates) {
+    fg.timer = (fg.timer + dt) % fg.cycle;
+    fg.hitCooldown = Math.max(0, fg.hitCooldown - dt);
+
+    const activeStart = fg.cycle - fg.activeTime;
+    const warnStart = activeStart - fg.warnTime;
+    const prevState = fg.state;
+
+    if (fg.timer >= activeStart) {
+      fg.state = 'active';
+      fg.stateProgress = (fg.timer - activeStart) / fg.activeTime;
+    } else if (fg.timer >= warnStart) {
+      fg.state = 'warning';
+      fg.stateProgress = (fg.timer - warnStart) / fg.warnTime;
+    } else {
+      fg.state = 'idle';
+      fg.stateProgress = 0;
+    }
+
+    if (prevState !== 'active' && fg.state === 'active') {
+      state.screenShake = Math.max(state.screenShake, 4.5);
+      spawnBurst(fg.x + fg.w / 2, fg.y + fg.h / 2, '#c59b4f', 12, 85, 4);
+      setLog(`${fg.label} surged with silt! Keep clear and watch ${fg.pileId} output.`);
+    }
+
+    // Active silt swirl particles
+    if (fg.state === 'active' && Math.random() < dt * 8) {
+      state.particles.push({
+        x: fg.x + Math.random() * fg.w,
+        y: fg.y + Math.random() * fg.h,
+        vx: (Math.random() - 0.5) * 28,
+        vy: (Math.random() - 0.5) * 40,
+        life: 0.45 + Math.random() * 0.3,
+        maxLife: 0.75,
+        size: 3.5 + Math.random() * 3.5,
+        color: 'rgba(196, 152, 74, 0.7)',
+        gravity: 0
+      });
+    }
+
+    // Sprite collision with active silted floodgate lock
+    if (
+      fg.state === 'active' &&
+      fg.hitCooldown <= 0 &&
+      state.invulnTimer <= 0 &&
+      circleHitsRect(p.x, p.y, p.r, fg)
+    ) {
+      state.integrity = Math.max(0, state.integrity - fg.damage);
+      state.floodHitsCount++;
+      state.invulnTimer = 1.1;
+      fg.hitCooldown = 1.0;
+      state.screenShake = Math.max(state.screenShake, 9);
+
+      // Push player clear of the floodgate center
+      const cx = fg.x + fg.w / 2;
+      const pushDir = p.x < cx ? -1 : 1;
+      const targetX = clamp(p.x + pushDir * 44, 34, WORLD_W - 34);
+      if (!isPlayerBlocked(targetX, p.y, p.r)) {
+        p.x = targetX;
+      } else {
+        const pushY = p.y < fg.y + fg.h / 2 ? -1 : 1;
+        const targetY = clamp(p.y + pushY * 42, 34, WORLD_H - 34);
+        if (!isPlayerBlocked(p.x, targetY, p.r)) p.y = targetY;
+      }
+
+      addPopup(p.x, p.y - 26, `-${fg.damage}% SILT HIT!`, '#ff7d87');
+      spawnBurst(p.x, p.y, '#d6a452', 14, 110, 3.8);
+      setLog(`Hit by ${fg.label}! Integrity down to ${state.integrity}%.`);
+    }
+  }
+}
+
 function updateParticles(dt) {
   for (let i = state.particles.length - 1; i >= 0; i--) {
     const p = state.particles[i];
@@ -366,8 +495,10 @@ function update(dt) {
   if (!state || mode !== 'playing') return;
   state.elapsed += dt;
   state.worldTime += dt;
+  movePlayer(dt);
   updateThermalSimulation(dt);
   updateEmpSystem(dt);
+  updateFloodgates(dt);
   updateParticles(dt);
 }
 
