@@ -3,74 +3,137 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Confluent Canal – Thermopile</title>
+<title>G0789: Hydra Thermopile</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <div class="shell">
   <header>
-    <div><div class="tag">INDUSTRIAL ADVENTURE · 2D SIMULATION</div><h1>CONFLUENT CANAL <span>— THERMOPILE</span></h1></div>
-    <div class="level" id="levelName">LEVEL 1 · CALM DELTA</div>
+    <div class="brand">
+      <div class="tag">G0789 · HARVEST-DRIVEN SIMULATION · BRAIDED DELTA</div>
+      <h1>HYDRA <span>THERMOPILE</span></h1>
+    </div>
+    <div class="header-right">
+      <div class="level-pills" role="group" aria-label="Level select">
+        <button class="pill-btn active" id="lvlBtn0" type="button">L1 · Calm</button>
+        <button class="pill-btn" id="lvlBtn1" type="button">L2 · Surge</button>
+      </div>
+      <div class="level" id="levelName">LEVEL 1 · CALM CONFLUENCE</div>
+      <button class="icon-btn" id="muteBtn" type="button" aria-label="Toggle sound" title="Toggle sound (M)">SFX ON</button>
+    </div>
   </header>
+
   <main>
     <section class="play">
       <canvas id="game" width="1000" height="650"></canvas>
-<div class="game-timer" id="gameTimer">TIME: 00:00</div>
+
+      <div class="canvas-hud-top">
+        <div class="hud-chip" id="gameTimer">TIME 00:00</div>
+        <div class="hud-chip emp-chip" id="empBadge">EMP IN 16.0s</div>
+        <div class="hud-chip delta-chip" id="deltaBadge">ΔT 0°C</div>
+        <div class="hud-chip integrity-chip" id="integrityBadge">INTEGRITY 100%</div>
+      </div>
+
+      <div class="hint" id="hint">
+        WASD / Arrows Move · E / Click Switch &amp; Stoke · 1-4 Hotkeys · R Restart · Esc Pause
+      </div>
+
       <div class="screen" id="screen">
-        <div class="modal">
-          <div class="tag">DELTA RESTORATION PROJECT</div>
-          <h2 id="modalTitle">The canal has gone silent.</h2>
-          <p id="modalText">You are the engineer sent to restart the delta's thermopile network. Explore, collect repair parts, fix the station and restore the water gates.</p>
-          <button id="modalButton">BEGIN MISSION</button>
+        <div class="modal" id="modalCard">
+          <div class="tag" id="modalTag">G0789 · AQUEDUCT THERMOPILE NETWORK</div>
+          <h2 id="modalTitle">Hydra Thermopile</h2>
+          <p id="modalText">Route cooling ember heat across braided delta aqueducts into thermopile arrays to charge the auxiliary doors. Watch out for periodic EMP pulses that lock your last-used switch and active silted floodgate locks.</p>
+          <div class="modal-stats hide" id="modalStats"></div>
+          <div class="modal-actions">
+            <button id="modalButton" type="button">START LEVEL 1</button>
+            <button id="modalAltButton" class="secondary-btn" type="button">LEVEL 2 · SURGE</button>
+          </div>
         </div>
       </div>
-      <div class="hint" id="hint">WASD / Arrow keys to move · E to interact</div>
+
       <div class="touch-controls" id="touchControls" aria-label="Mobile game controls">
         <div class="dpad-wrap">
           <div class="control-label">MOVE</div>
           <div class="dpad" aria-label="Movement controls">
-            <button class="move-btn up" data-key="arrowup" aria-label="Move up">▲</button>
-            <button class="move-btn left" data-key="arrowleft" aria-label="Move left">◀</button>
-            <button class="move-btn down" data-key="arrowdown" aria-label="Move down">▼</button>
-            <button class="move-btn right" data-key="arrowright" aria-label="Move right">▶</button>
+            <button class="move-btn up" data-key="arrowup" aria-label="Move up" type="button">▲</button>
+            <button class="move-btn left" data-key="arrowleft" aria-label="Move left" type="button">◀</button>
+            <button class="move-btn down" data-key="arrowdown" aria-label="Move down" type="button">▼</button>
+            <button class="move-btn right" data-key="arrowright" aria-label="Move right" type="button">▶</button>
           </div>
         </div>
         <div class="action-controls">
-          <button id="touchInteract" class="action-btn interact-btn"><span class="keycap">E</span> INTERACT</button>
+          <button id="touchInteract" class="action-btn interact-btn" type="button"><span class="keycap">E</span> TOGGLE / STOKE</button>
           <div class="secondary-actions">
-            <button id="touchPause" class="action-btn">PAUSE</button>
-            <button id="touchRestart" class="action-btn">RESTART</button>
+            <button id="touchPause" class="action-btn" type="button">PAUSE</button>
+            <button id="touchRestart" class="action-btn" type="button">RESTART</button>
           </div>
         </div>
       </div>
     </section>
+
     <aside>
-      <section class="card mission-card">
+      <section class="card objective-card">
         <h3>MISSION BRIEF</h3>
-        <p id="mission">Find the missing fuse and repair the station.</p>
-        <div class="objective-heading"><span>OBJECTIVE TRACKER</span><strong id="objectivePercent">0%</strong></div>
-        <div class="objective-progress-track" role="progressbar" aria-label="Mission objective progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="objectiveProgressTrack"><div id="objectiveProgressFill"></div></div>
-        <div id="objectives" class="objectives"></div>
-        <p id="objectiveStatus" class="objective-status" aria-live="polite">Your next task will be highlighted here.</p>
-      </section>
-      <section class="card analytics-card">
-        <h3>MISSION ANALYTICS</h3>
-        <div class="analytics-grid">
-          <div class="analytics-stat"><strong id="analyticsCompleted">0/3</strong><span>MISSIONS DONE</span></div>
-          <div class="analytics-stat"><strong id="analyticsCurrent">0%</strong><span>CURRENT PROGRESS</span></div>
-          <div class="analytics-stat"><strong id="analyticsTime">00:00</strong><span>ELAPSED TIME</span></div>
-          <div class="analytics-stat"><strong id="analyticsBest">--:--</strong><span>FASTEST MISSION</span></div>
+        <p id="mission">Guide cooling ember heat through the confluent-canal thermopile to unlock the auxiliary door.</p>
+        <div class="objective-heading">
+          <span>DOOR CHARGE</span>
+          <strong id="objectivePercent">0%</strong>
         </div>
-        <p id="analyticsSummary" class="analytics-summary">Complete missions to build your performance record.</p>
+        <div class="objective-progress-track" role="progressbar" aria-label="Auxiliary door power" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="objectiveProgressTrack">
+          <div id="objectiveProgressFill"></div>
+        </div>
+        <div id="doorBars" class="door-bars"></div>
+        <p id="objectiveStatus" class="objective-status" aria-live="polite">Activate Switch S1 to start harvesting thermal gradient.</p>
       </section>
-      <section class="card"><h3>ENGINEER LOG</h3><p id="log">The station is offline. Find a way to restore it.</p><div class="meter"><div id="meterFill"></div></div><small id="meterText">Network output: 0%</small></section>
-      <section class="card"><h3>INVENTORY</h3><div id="inventory" class="inventory">Empty</div></section>
-      <section class="card"><h3>CONTROLS</h3><p><b>W A S D</b> / arrows or mobile direction pad — Move</p><p><b>E</b> or <b>INTERACT</b> — Interact</p><p><b>R</b> or <b>RESTART</b> — Restart level</p><p><b>ESC</b> or <b>PAUSE</b> — Pause</p></section>
-      <section class="card"><h3>HOW TO COMPLETE</h3><p>Read the mission steps. Walk close to a highlighted object and press <b>E</b>. Some objects only work after you collect the required part or activate another machine.</p></section>
+
+      <section class="card emp-card" id="empCard">
+        <h3>EMP PULSE MONITOR</h3>
+        <div class="emp-row">
+          <span id="empStateLabel">CHARGING</span>
+          <strong id="empCountdown">16.0s</strong>
+        </div>
+        <div class="meter emp-meter"><div id="empFill"></div></div>
+        <p id="empLockInfo" class="emp-lock-info">Last switch: <b>None</b> — safe to toggle.</p>
+      </section>
+
+      <section class="card thermal-card">
+        <h3>EMBER CORES &amp; OUTPUT</h3>
+        <div id="emberBars" class="ember-bars"></div>
+        <div class="meter thermal-meter"><div id="meterFill"></div></div>
+        <small id="meterText">Net harvest: 0.0 W · Peak ΔT: 0°C</small>
+      </section>
+
+      <section class="card telemetry-card">
+        <h3>STATION TELEMETRY</h3>
+        <div class="analytics-grid">
+          <div class="analytics-stat"><strong id="statIntegrity">100%</strong><span>INTEGRITY</span></div>
+          <div class="analytics-stat"><strong id="statEmpHits">0</strong><span>EMP LOCKS</span></div>
+          <div class="analytics-stat"><strong id="statFloodHits">0</strong><span>SILT HITS</span></div>
+          <div class="analytics-stat"><strong id="statBest">--:--</strong><span>BEST TIME</span></div>
+        </div>
+        <p id="log" class="log-box">Ready. Click a switch or press E near one to route ember heat.</p>
+      </section>
+
+      <section class="card controls-card">
+        <h3>CONTROLS</h3>
+        <div class="ctrl-grid">
+          <span><kbd>WASD</kbd> / Arrows</span><span>Move engineer</span>
+          <span><kbd>E</kbd> / <kbd>Space</kbd></span><span>Switch / Stoke ember</span>
+          <span><kbd>Click</kbd></span><span>Toggle node / Stoke</span>
+          <span><kbd>1–4</kbd></span><span>Switch hotkeys</span>
+          <span><kbd>R</kbd> · <kbd>Esc</kbd></span><span>Restart · Pause</span>
+          <span><kbd>M</kbd></span><span>Mute audio</span>
+        </div>
+      </section>
     </aside>
   </main>
-  <footer>INVESTIGATE · REPAIR · RESTORE</footer>
+
+  <footer>G0789 · HYDRA THERMOPILE · CONFLUENT-CANAL AQUEDUCT SIMULATION</footer>
 </div>
+
+<script src="levels.js"></script>
+<script src="audio.js"></script>
+<script src="renderer.js"></script>
 <script src="script.js"></script>
 </body>
 </html>
