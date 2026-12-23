@@ -6,9 +6,41 @@ const $ = id => document.getElementById(id);
 let state = null;
 let currentLevel = 0;
 let mode = 'title'; // 'title' | 'playing' | 'paused' | 'win' | 'lose'
+const STORAGE_KEY = 'hydra_thermopile_records_v1';
+
+function loadRecords() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return { bestTimes: [null, null], bestStars: [0, 0] };
+    const parsed = JSON.parse(raw);
+    return {
+      bestTimes: Array.isArray(parsed.bestTimes) ? parsed.bestTimes : [null, null],
+      bestStars: Array.isArray(parsed.bestStars) ? parsed.bestStars : [0, 0]
+    };
+  } catch (_) {
+    return { bestTimes: [null, null], bestStars: [0, 0] };
+  }
+}
+
+function saveRecords() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ bestTimes, bestStars }));
+  } catch (_) {}
+}
+
+function computeStars(levelIdx, integrity, elapsed, floodHits) {
+  const fastTarget = levelIdx === 0 ? 28 : 42;
+  let stars = 1;
+  if (integrity >= 60 && floodHits <= 2) stars = 2;
+  if (integrity >= 80 && elapsed <= fastTarget && floodHits <= 1) stars = 3;
+  return stars;
+}
+
+const initialRecords = loadRecords();
 let lastTime = 0;
 let hudAccum = 0;
-let bestTimes = [null, null];
+let bestTimes = initialRecords.bestTimes;
+let bestStars = initialRecords.bestStars;
 
 const keys = {};
 
@@ -892,9 +924,13 @@ function showModal({ tag, title, text, primaryText, onPrimary, altText, onAlt, s
 }
 
 function updateLevelPills() {
+  const labels = ['L1 · Calm', 'L2 · Surge'];
   [0, 1].forEach(i => {
     const pill = $(`lvlBtn${i}`);
-    if (pill) pill.classList.toggle('active', currentLevel === i);
+    if (!pill) return;
+    pill.classList.toggle('active', currentLevel === i);
+    const stars = bestStars[i] || 0;
+    pill.textContent = stars > 0 ? `${labels[i]} ${'★'.repeat(stars)}` : labels[i];
   });
 }
 
@@ -955,10 +991,17 @@ function checkWinLoseConditions() {
     if (prevBest === null || state.elapsed < prevBest) {
       bestTimes[currentLevel] = state.elapsed;
     }
+    const earnedStars = computeStars(currentLevel, state.integrity, state.elapsed, state.floodHitsCount);
+    if (earnedStars > (bestStars[currentLevel] || 0)) {
+      bestStars[currentLevel] = earnedStars;
+    }
+    saveRecords();
+    updateLevelPills();
 
+    const starText = '★'.repeat(earnedStars) + '☆'.repeat(3 - earnedStars);
     const isLast = currentLevel === LEVELS.length - 1;
     showModal({
-      tag: isLast ? 'G0789 · COMPLETE' : 'SECTOR RESTORED',
+      tag: isLast ? `G0789 · COMPLETE · ${starText}` : `SECTOR RESTORED · ${starText}`,
       title: isLast ? 'Hydra Thermopile Restored!' : 'Calm Confluence Complete!',
       text: isLast
         ? 'You mastered the braided delta surge, weathered periodic EMP switch locks, and navigated active silted floodgates to unlock both auxiliary doors.'
