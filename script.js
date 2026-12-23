@@ -3,6 +3,22 @@ const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
 const $ = id => document.getElementById(id);
 
+function setupHighDpiCanvas() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = WORLD_W * dpr;
+  canvas.height = WORLD_H * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
+setupHighDpiCanvas();
+window.addEventListener('resize', setupHighDpiCanvas);
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && mode === 'playing') {
+    togglePause();
+  }
+});
+
 let state = null;
 let currentLevel = 0;
 let mode = 'title'; // 'title' | 'playing' | 'paused' | 'win' | 'lose'
@@ -700,8 +716,9 @@ function getCanvasPoint(evt) {
 
 function findPointerTarget(pt) {
   if (!state) return null;
+  const pad = window.matchMedia && window.matchMedia('(pointer: coarse)').matches ? 20 : 12;
   for (const s of state.switches) {
-    if (dist(pt.x, pt.y, s.x, s.y) <= s.r + 12) {
+    if (dist(pt.x, pt.y, s.x, s.y) <= s.r + pad) {
       const label = s.lockTimer > 0
         ? `LOCKED ${s.lockTimer.toFixed(1)}s`
         : `CLICK TO ${s.on ? 'CLOSE' : 'OPEN'} ${s.label}`;
@@ -709,7 +726,7 @@ function findPointerTarget(pt) {
     }
   }
   for (const e of state.embers) {
-    if (dist(pt.x, pt.y, e.x, e.y) <= e.r + 12) {
+    if (dist(pt.x, pt.y, e.x, e.y) <= e.r + pad) {
       return {
         type: 'ember',
         id: e.id,
