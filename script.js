@@ -7,6 +7,7 @@ let state = null;
 let currentLevel = 0;
 let mode = 'title'; // 'title' | 'playing' | 'paused' | 'win' | 'lose'
 let lastTime = 0;
+let hudAccum = 0;
 let bestTimes = [null, null];
 
 const keys = {};
@@ -489,10 +490,18 @@ function startLevel(index = currentLevel) {
   if (lvlName) lvlName.textContent = `LEVEL ${index + 1} · ${state.def.name}`;
   const missionEl = $('mission');
   if (missionEl) missionEl.textContent = state.def.mission;
+  updateLevelPills();
+  syncHud();
 }
 
 function update(dt) {
-  if (!state || mode !== 'playing') return;
+  if (!state) return;
+  if (mode !== 'playing') {
+    if (mode === 'title') {
+      state.worldTime += dt * 0.85;
+    }
+    return;
+  }
   state.elapsed += dt;
   state.worldTime += dt;
   movePlayer(dt);
@@ -500,6 +509,13 @@ function update(dt) {
   updateEmpSystem(dt);
   updateFloodgates(dt);
   updateParticles(dt);
+  checkWinLoseConditions();
+
+  hudAccum += dt;
+  if (hudAccum >= 0.08) {
+    hudAccum = 0;
+    syncHud();
+  }
 }
 
 function loop(timestamp) {
@@ -723,5 +739,311 @@ function bindTouchControls() {
 
 bindTouchControls();
 
-state = createLevelState(0);
+function showModal({ tag, title, text, primaryText, onPrimary, altText, onAlt, stats }) {
+  const tagEl = $('modalTag');
+  const titleEl = $('modalTitle');
+  const textEl = $('modalText');
+  const btn = $('modalButton');
+  const alt = $('modalAltButton');
+  const statsEl = $('modalStats');
+
+  if (tagEl) tagEl.textContent = tag || 'G0789 · HYDRA THERMOPILE';
+  if (titleEl) titleEl.textContent = title;
+  if (textEl) textEl.textContent = text;
+
+  if (btn) {
+    btn.textContent = primaryText;
+    btn.onclick = onPrimary;
+  }
+
+  if (alt) {
+    if (altText && onAlt) {
+      alt.style.display = 'inline-block';
+      alt.textContent = altText;
+      alt.onclick = onAlt;
+    } else {
+      alt.style.display = 'none';
+      alt.onclick = null;
+    }
+  }
+
+  if (statsEl) {
+    if (stats && stats.length) {
+      statsEl.classList.remove('hide');
+      statsEl.innerHTML = stats
+        .map(s => `<div class="modal-stat-item"><strong>${s.value}</strong><span>${s.label}</span></div>`)
+        .join('');
+    } else {
+      statsEl.classList.add('hide');
+      statsEl.innerHTML = '';
+    }
+  }
+
+  const screen = $('screen');
+  if (screen) screen.classList.remove('hide');
+}
+
+function updateLevelPills() {
+  [0, 1].forEach(i => {
+    const pill = $(`lvlBtn${i}`);
+    if (pill) pill.classList.toggle('active', currentLevel === i);
+  });
+}
+
+function checkWinLoseConditions() {
+  if (!state || mode !== 'playing') return;
+
+  // Lose condition 1: integrity depleted by silted floodgate locks
+  if (state.integrity <= 0) {
+    mode = 'lose';
+    showModal({
+      tag: 'SYSTEM FAILURE · INTEGRITY LOST',
+      title: 'Floodgate Breach!',
+      text: 'Repeated impacts from active silted floodgate locks ruptured the suit integrity. Reposition faster when warning stripes flash.',
+      primaryText: 'RETRY LEVEL',
+      onPrimary: () => startLevel(currentLevel),
+      altText: currentLevel === 1 ? 'PLAY LEVEL 1' : 'TRY LEVEL 2',
+      onAlt: () => startLevel(currentLevel === 1 ? 0 : 1),
+      stats: [
+        { label: 'TIME SURVIVED', value: formatTime(state.elapsed) },
+        { label: 'PEAK ΔT', value: `${Math.round(state.peakDeltaT)}°C` },
+        { label: 'EMP LOCKS', value: String(state.empLocksCount) },
+        { label: 'SILT HITS', value: String(state.floodHitsCount) }
+      ]
+    });
+    return;
+  }
+
+  // Lose condition 2: total ember blackout before auxiliary doors open
+  const allDoorsOpen = state.doors.every(d => d.open);
+  const allEmbersCold = state.embers.every(e => e.heat <= 0.1);
+  if (!allDoorsOpen && allEmbersCold) {
+    mode = 'lose';
+    showModal({
+      tag: 'THERMAL BLACKOUT',
+      title: 'All Embers Cooled Out',
+      text: 'Every ember bed cooled below harvest threshold before the auxiliary doors unlocked. Click embers or press E nearby to stoke them in time.',
+      primaryText: 'RESTART LEVEL',
+      onPrimary: () => startLevel(currentLevel),
+      altText: currentLevel === 1 ? 'PLAY LEVEL 1' : 'TRY LEVEL 2',
+      onAlt: () => startLevel(currentLevel === 1 ? 0 : 1),
+      stats: [
+        { label: 'TIME SURVIVED', value: formatTime(state.elapsed) },
+        { label: 'PEAK ΔT', value: `${Math.round(state.peakDeltaT)}°C` },
+        { label: 'EMP LOCKS', value: String(state.empLocksCount) },
+        { label: 'DOOR CHARGE', value: `${Math.round(getAverageDoorCharge())}%` }
+      ]
+    });
+    return;
+  }
+
+  // Win condition: all auxiliary doors open and player reaches the east exit gate
+  if (allDoorsOpen && dist(state.player.x, state.player.y, state.def.exit.x, state.def.exit.y) <= state.def.exit.r + state.player.r) {
+    mode = 'win';
+    const prevBest = bestTimes[currentLevel];
+    if (prevBest === null || state.elapsed < prevBest) {
+      bestTimes[currentLevel] = state.elapsed;
+    }
+
+    const isLast = currentLevel === LEVELS.length - 1;
+    showModal({
+      tag: isLast ? 'G0789 · COMPLETE' : 'SECTOR RESTORED',
+      title: isLast ? 'Hydra Thermopile Restored!' : 'Calm Confluence Complete!',
+      text: isLast
+        ? 'You mastered the braided delta surge, weathered periodic EMP switch locks, and navigated active silted floodgates to unlock both auxiliary doors.'
+        : 'Auxiliary Door A1 is open and the calm sector is humming. Ready for the braided multi-node surge with active silted floodgates?',
+      primaryText: isLast ? 'PLAY AGAIN' : 'NEXT LEVEL · SURGE',
+      onPrimary: () => startLevel(isLast ? 0 : currentLevel + 1),
+      altText: 'REPLAY THIS LEVEL',
+      onAlt: () => startLevel(currentLevel),
+      stats: [
+        { label: 'CLEAR TIME', value: formatTime(state.elapsed) },
+        { label: 'PEAK ΔT', value: `${Math.round(state.peakDeltaT)}°C` },
+        { label: 'INTEGRITY LEFT', value: `${state.integrity}%` },
+        { label: 'EMP LOCKS', value: String(state.empLocksCount) }
+      ]
+    });
+    syncHud();
+  }
+}
+
+function getAverageDoorCharge() {
+  if (!state || !state.doors.length) return 0;
+  const sum = state.doors.reduce((acc, d) => acc + d.charge, 0);
+  return sum / state.doors.length;
+}
+
+function syncHud() {
+  if (!state) return;
+
+  const avgDoor = Math.round(getAverageDoorCharge());
+  const allOpen = state.doors.every(d => d.open);
+  const peakNow = state.thermopiles.reduce((m, p) => Math.max(m, p.deltaT), 0);
+
+  // Top canvas HUD chips
+  const timerEl = $('gameTimer');
+  if (timerEl) timerEl.textContent = `TIME ${formatTime(state.elapsed)}`;
+
+  const empBadge = $('empBadge');
+  if (empBadge) {
+    empBadge.textContent = state.emp.warning
+      ? `EMP IN ${state.emp.timer.toFixed(1)}s!`
+      : `EMP IN ${state.emp.timer.toFixed(1)}s`;
+    empBadge.classList.toggle('warning', state.emp.warning);
+  }
+
+  const deltaBadge = $('deltaBadge');
+  if (deltaBadge) deltaBadge.textContent = `ΔT ${Math.round(peakNow)}°C`;
+
+  const integrityBadge = $('integrityBadge');
+  if (integrityBadge) {
+    integrityBadge.textContent = `INTEGRITY ${state.integrity}%`;
+    integrityBadge.classList.toggle('low', state.integrity <= 40);
+  }
+
+  // Mission / Door Charge card
+  const objPct = $('objectivePercent');
+  if (objPct) objPct.textContent = `${avgDoor}%`;
+  const objFill = $('objectiveProgressFill');
+  if (objFill) objFill.style.width = `${avgDoor}%`;
+  const objTrack = $('objectiveProgressTrack');
+  if (objTrack) objTrack.setAttribute('aria-valuenow', String(avgDoor));
+
+  const doorBars = $('doorBars');
+  if (doorBars) {
+    doorBars.innerHTML = state.doors
+      .map(d => {
+        const pct = Math.round(d.charge);
+        return `
+          <div class="mini-bar-row">
+            <span>${d.short}</span>
+            <div class="mini-bar-track"><div class="mini-bar-fill door ${d.open ? 'open' : ''}" style="width:${pct}%"></div></div>
+            <span class="mini-bar-val">${d.open ? 'OPEN' : pct + '%'}</span>
+          </div>`;
+      })
+      .join('');
+  }
+
+  const objStatus = $('objectiveStatus');
+  if (objStatus) {
+    if (allOpen) {
+      objStatus.textContent = 'All auxiliary doors open! Move east into the glowing exit gate.';
+    } else if (!state.switches.some(s => s.on)) {
+      objStatus.textContent = 'Open a switch (click, press 1–4, or E) to route ember heat into the thermopiles.';
+    } else {
+      objStatus.textContent = 'Harvesting ΔT! Keep embers stoked and reroute around EMP-locked switches.';
+    }
+    objStatus.classList.toggle('is-complete', allOpen);
+  }
+
+  // EMP card
+  const empCard = $('empCard');
+  if (empCard) empCard.classList.toggle('is-warning', state.emp.warning);
+
+  const empStateLabel = $('empStateLabel');
+  if (empStateLabel) empStateLabel.textContent = state.emp.warning ? 'PULSE IMMINENT' : 'CHARGING';
+
+  const empCountdown = $('empCountdown');
+  if (empCountdown) empCountdown.textContent = `${state.emp.timer.toFixed(1)}s`;
+
+  const empFill = $('empFill');
+  if (empFill) {
+    const pct = clamp((1 - state.emp.timer / state.def.emp.interval) * 100, 0, 100);
+    empFill.style.width = `${pct}%`;
+  }
+
+  const empLockInfo = $('empLockInfo');
+  if (empLockInfo) {
+    const lockedSw = state.switches.find(s => s.lockTimer > 0);
+    const lastSw = state.lastUsedSwitchId ? findSwitch(state.lastUsedSwitchId) : null;
+    if (lockedSw) {
+      empLockInfo.innerHTML = `LOCKED: <b>${lockedSw.label}</b> (${lockedSw.lockTimer.toFixed(1)}s left). Reroute via another switch!`;
+      empLockInfo.classList.add('locked');
+    } else if (lastSw) {
+      empLockInfo.innerHTML = `EMP target (last used): <b>${lastSw.label}</b>`;
+      empLockInfo.classList.remove('locked');
+    } else {
+      empLockInfo.innerHTML = 'Last switch: <b>None</b> — safe to toggle.';
+      empLockInfo.classList.remove('locked');
+    }
+  }
+
+  // Ember beds & output meter
+  const emberBars = $('emberBars');
+  if (emberBars) {
+    emberBars.innerHTML = state.embers
+      .map(e => {
+        const pct = Math.round(e.heat);
+        return `
+          <div class="mini-bar-row">
+            <span>${e.id} HEAT</span>
+            <div class="mini-bar-track"><div class="mini-bar-fill ember ${pct < 25 ? 'low' : ''}" style="width:${pct}%"></div></div>
+            <span class="mini-bar-val">${pct}%</span>
+          </div>`;
+      })
+      .join('');
+  }
+
+  const meterFill = $('meterFill');
+  if (meterFill) {
+    meterFill.style.width = `${clamp((state.totalOutput / 28) * 100, 0, 100)}%`;
+  }
+  const meterText = $('meterText');
+  if (meterText) {
+    meterText.textContent = `Net harvest: ${state.totalOutput.toFixed(1)} W · Peak ΔT: ${Math.round(state.peakDeltaT)}°C`;
+  }
+
+  // Telemetry stats & log
+  const statInt = $('statIntegrity');
+  if (statInt) statInt.textContent = `${state.integrity}%`;
+  const statEmp = $('statEmpHits');
+  if (statEmp) statEmp.textContent = String(state.empLocksCount);
+  const statFlood = $('statFloodHits');
+  if (statFlood) statFlood.textContent = String(state.floodHitsCount);
+  const statBest = $('statBest');
+  if (statBest) {
+    const bt = bestTimes[currentLevel];
+    statBest.textContent = bt === null ? '--:--' : formatTime(bt);
+  }
+  const logEl = $('log');
+  if (logEl) logEl.textContent = state.logText;
+}
+
+function bindHeaderControls() {
+  [0, 1].forEach(i => {
+    const pill = $(`lvlBtn${i}`);
+    if (pill) {
+      pill.addEventListener('click', () => startLevel(i));
+    }
+  });
+
+  const muteBtn = $('muteBtn');
+  if (muteBtn) {
+    muteBtn.addEventListener('click', () => {
+      if (typeof HydraAudio === 'undefined') return;
+      const muted = HydraAudio.toggleMute();
+      muteBtn.textContent = muted ? 'SFX OFF' : 'SFX ON';
+      muteBtn.classList.toggle('muted', muted);
+    });
+  }
+}
+
+function showStartScreen() {
+  mode = 'title';
+  state = createLevelState(0);
+  updateLevelPills();
+  syncHud();
+  showModal({
+    tag: 'G0789 · BRAIDED DELTA SIMULATION',
+    title: 'Hydra Thermopile',
+    text: 'Harvest ΔT heat gradients by routing cooling embers across braided delta aqueducts into thermopile arrays.\nPower auxiliary doors while periodic EMP pulses lock your most recently used switch — and dodge active silted floodgate locks!',
+    primaryText: 'START LEVEL 1 · CALM',
+    onPrimary: () => startLevel(0),
+    altText: 'LEVEL 2 · SURGE',
+    onAlt: () => startLevel(1)
+  });
+}
+
+bindHeaderControls();
+showStartScreen();
 requestAnimationFrame(loop);
