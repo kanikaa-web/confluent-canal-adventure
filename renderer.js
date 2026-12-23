@@ -350,6 +350,14 @@ function drawThermopiles(ctx, state) {
     ctx.font = 'bold 10.5px "Segoe UI", Arial';
     const readout = p.silted ? 'SILTED!' : `ΔT ${Math.round(p.deltaT)}°`;
     ctx.fillText(readout, 0, p.r + 17);
+
+    // Live wattage pill below ΔT when actively harvesting
+    if (p.output > 0.2) {
+      drawRoundedRect(ctx, -26, p.r + 22, 52, 16, 4, 'rgba(6, 28, 28, 0.88)', p.silted ? '#c59b4f' : '#56e8a8', 1.1);
+      ctx.fillStyle = p.silted ? '#ffdf9e' : '#b7ffe0';
+      ctx.font = 'bold 9.5px "Segoe UI", Arial';
+      ctx.fillText(`${p.output.toFixed(1)}W`, 0, p.r + 33);
+    }
     ctx.restore();
   }
 }
@@ -573,6 +581,29 @@ function drawConduits(ctx, state) {
       ctx.lineDashOffset = -t * 95;
     }
     ctx.stroke();
+
+    // Animated directional chevron pulses travelling from thermopile to auxiliary door
+    if (active) {
+      const dx = c.to.x - c.from.x;
+      const dy = c.to.y - c.from.y;
+      const ang = Math.atan2(dy, dx);
+      for (let k = 0; k < 2; k++) {
+        const u = (t * 0.72 + k * 0.5) % 1;
+        const px = c.from.x + dx * u;
+        const py = c.from.y + dy * u;
+        ctx.save();
+        ctx.translate(px, py);
+        ctx.rotate(ang);
+        ctx.fillStyle = silted ? '#ffd27a' : '#b9ffe0';
+        ctx.beginPath();
+        ctx.moveTo(6, 0);
+        ctx.lineTo(-4, -4.5);
+        ctx.lineTo(-4, 4.5);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+    }
     ctx.restore();
   }
 }
