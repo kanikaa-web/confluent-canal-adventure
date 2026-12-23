@@ -471,6 +471,54 @@ function updateFloodgates(dt) {
   }
 }
 
+function collectSurgeCore() {
+  if (!state || !state.surgeCore) return;
+  const c = state.surgeCore;
+  state.surgeCore = null;
+  state.surgeTimer = state.def.guided ? 14.0 : 12.0;
+  state.surgeCollected++;
+
+  for (const e of state.embers) {
+    e.heat = Math.min(100, e.heat + 22);
+    e.stokeFlash = 0.85;
+  }
+  state.integrity = Math.min(100, state.integrity + 10);
+
+  if (typeof HydraAudio !== 'undefined' && HydraAudio.surgeCore) {
+    HydraAudio.surgeCore();
+  }
+  addPopup(c.x, c.y - 20, 'SURGE +22% HEAT · +10% INT', '#7bffdb');
+  spawnBurst(c.x, c.y, '#64ffe0', 16, 105, 3.4);
+  setLog('Thermal Surge Core collected! All embers boosted +22% and integrity +10%.');
+}
+
+function updateSurgeCore(dt) {
+  const spawns = state.def.surgeSpawns || [];
+  if (!spawns.length) return;
+
+  if (!state.surgeCore) {
+    state.surgeTimer -= dt;
+    if (state.surgeTimer <= 0) {
+      const idx = Math.floor(Math.random() * spawns.length);
+      const pt = spawns[idx];
+      state.surgeCore = { x: pt.x, y: pt.y, r: 15, life: 13.0, maxLife: 13.0 };
+      addPopup(pt.x, pt.y - 22, 'SURGE CORE!', '#7bffdb');
+      setLog('Thermal Surge Core appeared in the delta! Collect it for an all-ember boost.');
+    }
+    return;
+  }
+
+  state.surgeCore.life -= dt;
+  if (dist(state.player.x, state.player.y, state.surgeCore.x, state.surgeCore.y) <= state.player.r + state.surgeCore.r + 6) {
+    collectSurgeCore();
+    return;
+  }
+  if (state.surgeCore.life <= 0) {
+    state.surgeCore = null;
+    state.surgeTimer = 10.5;
+  }
+}
+
 function updateParticles(dt) {
   for (let i = state.particles.length - 1; i >= 0; i--) {
     const p = state.particles[i];
@@ -519,6 +567,7 @@ function update(dt) {
   updateThermalSimulation(dt);
   updateEmpSystem(dt);
   updateFloodgates(dt);
+  updateSurgeCore(dt);
   updateParticles(dt);
   checkWinLoseConditions();
 

@@ -754,6 +754,56 @@ function drawEmpEffects(ctx, state) {
   }
 }
 
+function drawSurgeCore(ctx, state) {
+  const c = state.surgeCore;
+  if (!c) return;
+  const t = state.worldTime;
+  const bob = Math.sin(t * 4.5) * 4;
+  const pulse = 1 + Math.sin(t * 6) * 0.12;
+
+  ctx.save();
+  ctx.translate(c.x, c.y + bob);
+
+  // Glow aura
+  const g = ctx.createRadialGradient(0, 0, 3, 0, 0, c.r * 2.4 * pulse);
+  g.addColorStop(0, 'rgba(100, 255, 224, 0.72)');
+  g.addColorStop(1, 'rgba(100, 255, 224, 0)');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.arc(0, 0, c.r * 2.4 * pulse, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Life ring
+  const frac = Math.max(0, c.life / c.maxLife);
+  ctx.beginPath();
+  ctx.arc(0, 0, c.r + 7, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * frac);
+  ctx.strokeStyle = '#7bffdb';
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+
+  // Diamond thermal crystal
+  ctx.rotate(t * 1.4);
+  ctx.beginPath();
+  ctx.moveTo(0, -c.r);
+  ctx.lineTo(c.r * 0.78, 0);
+  ctx.lineTo(0, c.r);
+  ctx.lineTo(-c.r * 0.78, 0);
+  ctx.closePath();
+  ctx.fillStyle = '#5ef2d1';
+  ctx.fill();
+  ctx.strokeStyle = '#e8fff9';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.restore();
+
+  ctx.save();
+  ctx.fillStyle = '#b9fff0';
+  ctx.font = 'bold 9.5px "Segoe UI", Arial';
+  ctx.textAlign = 'center';
+  ctx.fillText('SURGE CORE', c.x, c.y + c.r + 22);
+  ctx.restore();
+}
+
 function drawVfxOverlay(ctx, state) {
   // Particles (ember sparks, steam plumes, silt swirls)
   for (const p of state.particles) {
@@ -768,6 +818,7 @@ function drawVfxOverlay(ctx, state) {
   }
 
   drawEmpEffects(ctx, state);
+  drawSurgeCore(ctx, state);
   drawGuidedHints(ctx, state);
 
   // Floating callout popups

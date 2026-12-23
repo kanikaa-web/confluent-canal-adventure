@@ -99,6 +99,11 @@ const LEVELS = [
     conduits: [
       { from: { x: 598, y: 215 }, to: { x: 845, y: 295 }, pileId: 'T1', doorId: 'D1' },
       { from: { x: 598, y: 435 }, to: { x: 845, y: 355 }, pileId: 'T2', doorId: 'D1' }
+    ],
+    surgeSpawns: [
+      { x: 288, y: 325 },
+      { x: 500, y: 120 },
+      { x: 740, y: 185 }
     ]
   },
 
@@ -266,6 +271,12 @@ const LEVELS = [
       { from: { x: 575, y: 325 }, to: { x: 845, y: 192 }, pileId: 'T2', doorId: 'D1' },
       { from: { x: 575, y: 325 }, to: { x: 845, y: 458 }, pileId: 'T2', doorId: 'D2' },
       { from: { x: 575, y: 490 }, to: { x: 845, y: 480 }, pileId: 'T3', doorId: 'D2' }
+    ],
+    surgeSpawns: [
+      { x: 250, y: 195 },
+      { x: 250, y: 455 },
+      { x: 774, y: 325 },
+      { x: 575, y: 78 }
     ]
   }
 ];
@@ -313,6 +324,9 @@ function createLevelState(levelIndex) {
     },
     particles: [],
     popups: [],
+    surgeCore: null,
+    surgeTimer: def.guided ? 7.5 : 6.0,
+    surgeCollected: 0,
     hover: null,
     logText: def.guided
       ? 'Guided start: Toggle Switch S1 (click, press 1, or walk over and press E) to feed Pile T1.'
