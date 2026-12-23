@@ -655,6 +655,19 @@ function drawFloodgates(ctx, state) {
       ctx.font = 'bold 9.5px "Segoe UI", Arial';
       ctx.textAlign = 'center';
       ctx.fillText('SILT!', fg.x + fg.w / 2, fg.y - 6);
+
+      // Radial telegraph progress arc
+      const rx = fg.x + fg.w / 2;
+      const ry = fg.y + fg.h / 2;
+      ctx.beginPath();
+      ctx.arc(rx, ry, 13, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(22, 16, 8, 0.7)';
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(rx, ry, 11, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * fg.stateProgress);
+      ctx.strokeStyle = '#ffcf70';
+      ctx.lineWidth = 3;
+      ctx.stroke();
       ctx.restore();
       continue;
     }
@@ -755,6 +768,26 @@ function drawEmpEffects(ctx, state) {
   if (state.emp.flash > 0.02) {
     ctx.fillStyle = `rgba(170, 108, 255, ${state.emp.flash * 0.16})`;
     ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+  }
+
+  // On-canvas EMP warning banner showing which switch is targeted
+  if (state.emp.warning) {
+    const pulse = 0.75 + 0.25 * Math.sin(state.worldTime * 14);
+    const targetSw = state.lastUsedSwitchId
+      ? state.switches.find(sw => sw.id === state.lastUsedSwitchId)
+      : null;
+    const msg = targetSw
+      ? `EMP IN ${state.emp.timer.toFixed(1)}s — ${targetSw.label} WILL LOCK`
+      : `EMP PULSE IN ${state.emp.timer.toFixed(1)}s — NO SWITCH TARGETED`;
+    const bw = 310;
+    ctx.save();
+    ctx.globalAlpha = pulse;
+    drawRoundedRect(ctx, WORLD_W / 2 - bw / 2, 56, bw, 28, 8, 'rgba(46, 16, 68, 0.94)', '#df98ff', 2);
+    ctx.fillStyle = '#f8e6ff';
+    ctx.font = 'bold 12px "Segoe UI", Arial';
+    ctx.textAlign = 'center';
+    ctx.fillText(msg, WORLD_W / 2, 74);
+    ctx.restore();
   }
 
   // Locked switch electric cage & countdown arc
