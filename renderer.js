@@ -63,6 +63,25 @@ function drawDeckBackground(ctx, t) {
   ctx.beginPath();
   ctx.ellipse(540, 325, 320, 210, 0, 0, Math.PI * 2);
   ctx.fill();
+
+  // Subtle carved floor sector markings
+  ctx.save();
+  ctx.fillStyle = 'rgba(130, 195, 196, 0.16)';
+  ctx.font = 'bold 10px "Segoe UI", Arial';
+  ctx.textAlign = 'center';
+  ctx.fillText('EMBER BANK', 156, 48);
+  ctx.fillText('FLOW SWITCHES', 362, 48);
+  ctx.fillText('THERMOPILE CONFLUENCE', 585, 48);
+  ctx.fillText('AUX BULKHEAD', 845, 48);
+
+  // Subtle corner rivet plates on parapet
+  ctx.fillStyle = '#4e7980';
+  [[40, 40], [WORLD_W - 40, 40], [40, WORLD_H - 40], [WORLD_W - 40, WORLD_H - 40]].forEach(([rx, ry]) => {
+    ctx.beginPath();
+    ctx.arc(rx, ry, 5, 0, Math.PI * 2);
+    ctx.fill();
+  });
+  ctx.restore();
 }
 
 function drawBraidedCanals(ctx, state) {
@@ -102,6 +121,20 @@ function drawBraidedCanals(ctx, state) {
     ctx.setLineDash([14, 52]);
     ctx.lineDashOffset = -t * 82;
     ctx.stroke();
+
+    // Animated water caustic shimmer dots drifting along canal segments
+    ctx.setLineDash([]);
+    ctx.fillStyle = 'rgba(202, 252, 255, 0.28)';
+    for (let i = 0; i < c.pts.length - 1; i++) {
+      const a = c.pts[i];
+      const b = c.pts[i + 1];
+      const u = (t * 0.28 + i * 0.37) % 1;
+      const cx = a[0] + (b[0] - a[0]) * u;
+      const cy = a[1] + (b[1] - a[1]) * u + Math.sin(t * 3 + i * 2) * (c.width * 0.16);
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, 4.5, 2.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
     ctx.restore();
   }
 
