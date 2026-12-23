@@ -76,6 +76,7 @@ function setLog(msg) {
 function toggleSwitch(sw, source = 'manual') {
   if (!state || mode !== 'playing' || !sw) return false;
   if (sw.lockTimer > 0) {
+    if (typeof HydraAudio !== 'undefined') HydraAudio.lockedBuzz();
     addPopup(sw.x, sw.y - 26, `EMP LOCKED ${sw.lockTimer.toFixed(1)}s`, '#e2adff');
     setLog(`${sw.label} is locked by EMP for ${sw.lockTimer.toFixed(1)}s — use another switch!`);
     return false;
@@ -84,6 +85,10 @@ function toggleSwitch(sw, source = 'manual') {
   sw.on = !sw.on;
   sw.toggleFlash = 1.0;
   state.lastUsedSwitchId = sw.id;
+  if (typeof HydraAudio !== 'undefined') {
+    if (sw.on) HydraAudio.switchOn();
+    else HydraAudio.switchOff();
+  }
 
   const ember = findEmber(sw.emberId);
   const status = sw.on ? 'OPEN' : 'SHUT';
@@ -112,6 +117,7 @@ function stokeEmber(ember, isRemote = false) {
   ember.heat = Math.min(100, ember.heat + boost);
   ember.stokeCooldown = isRemote ? 1.35 : 0.75;
   ember.stokeFlash = 1.0;
+  if (typeof HydraAudio !== 'undefined') HydraAudio.stoke();
 
   addPopup(ember.x, ember.y - 30, `+${boost}° STOKED`, '#ffda85');
   spawnBurst(ember.x, ember.y, '#ff9842', 14, 88, 3.2);
@@ -248,6 +254,7 @@ function updateThermalSimulation(dt) {
     if (door.charge >= 100) {
       door.open = true;
       door.charge = 100;
+      if (typeof HydraAudio !== 'undefined') HydraAudio.doorOpen();
       addPopup(door.x + door.w / 2, door.y - 12, `${door.short} OPEN!`, '#70ffbe');
       spawnBurst(door.x + door.w / 2, door.y + door.h / 2, '#62f5b4', 18, 120, 3.6);
       setLog(`${door.label} fully powered and unlocked!`);
@@ -261,6 +268,7 @@ function triggerEmpPulse() {
   state.emp.warning = false;
   state.emp.flash = 1.0;
   state.screenShake = Math.max(state.screenShake, 7);
+  if (typeof HydraAudio !== 'undefined') HydraAudio.empFire();
 
   state.emp.waves.push({
     x: empDef.origin.x,
@@ -318,6 +326,7 @@ function updateEmpSystem(dt) {
   state.emp.warning = state.emp.timer <= empDef.warnTime;
 
   if (!wasWarning && state.emp.warning) {
+    if (typeof HydraAudio !== 'undefined') HydraAudio.empWarn();
     const lastSw = state.lastUsedSwitchId ? findSwitch(state.lastUsedSwitchId) : null;
     setLog(
       lastSw
@@ -408,6 +417,7 @@ function updateFloodgates(dt) {
     }
 
     if (prevState !== 'active' && fg.state === 'active') {
+      if (typeof HydraAudio !== 'undefined') HydraAudio.floodActive();
       state.screenShake = Math.max(state.screenShake, 4.5);
       spawnBurst(fg.x + fg.w / 2, fg.y + fg.h / 2, '#c59b4f', 12, 85, 4);
       setLog(`${fg.label} surged with silt! Keep clear and watch ${fg.pileId} output.`);
@@ -440,6 +450,7 @@ function updateFloodgates(dt) {
       state.invulnTimer = 1.1;
       fg.hitCooldown = 1.0;
       state.screenShake = Math.max(state.screenShake, 9);
+      if (typeof HydraAudio !== 'undefined') HydraAudio.floodHit();
 
       // Push player clear of the floodgate center
       const cx = fg.x + fg.w / 2;
@@ -796,6 +807,7 @@ function checkWinLoseConditions() {
   // Lose condition 1: integrity depleted by silted floodgate locks
   if (state.integrity <= 0) {
     mode = 'lose';
+    if (typeof HydraAudio !== 'undefined') HydraAudio.lose();
     showModal({
       tag: 'SYSTEM FAILURE · INTEGRITY LOST',
       title: 'Floodgate Breach!',
@@ -819,6 +831,7 @@ function checkWinLoseConditions() {
   const allEmbersCold = state.embers.every(e => e.heat <= 0.1);
   if (!allDoorsOpen && allEmbersCold) {
     mode = 'lose';
+    if (typeof HydraAudio !== 'undefined') HydraAudio.lose();
     showModal({
       tag: 'THERMAL BLACKOUT',
       title: 'All Embers Cooled Out',
@@ -840,6 +853,7 @@ function checkWinLoseConditions() {
   // Win condition: all auxiliary doors open and player reaches the east exit gate
   if (allDoorsOpen && dist(state.player.x, state.player.y, state.def.exit.x, state.def.exit.y) <= state.def.exit.r + state.player.r) {
     mode = 'win';
+    if (typeof HydraAudio !== 'undefined') HydraAudio.win();
     const prevBest = bestTimes[currentLevel];
     if (prevBest === null || state.elapsed < prevBest) {
       bestTimes[currentLevel] = state.elapsed;
