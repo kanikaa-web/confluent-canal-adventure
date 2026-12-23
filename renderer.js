@@ -510,6 +510,262 @@ function drawPlayer(ctx, state) {
   ctx.restore();
 }
 
+function drawConduits(ctx, state) {
+  const t = state.worldTime;
+  for (const c of state.def.conduits) {
+    const pile = state.thermopiles.find(p => p.id === c.pileId);
+    const active = pile && pile.active;
+    const silted = pile && pile.silted;
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(c.from.x, c.from.y);
+    ctx.lineTo(c.to.x, c.to.y);
+    ctx.strokeStyle = 'rgba(20, 42, 49, 0.85)';
+    ctx.lineWidth = 10;
+    ctx.lineCap = 'round';
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(c.from.x, c.from.y);
+    ctx.lineTo(c.to.x, c.to.y);
+    ctx.strokeStyle = !active
+      ? '#2d5059'
+      : silted
+      ? '#c79b4b'
+      : '#5be8a6';
+    ctx.lineWidth = active ? 5 : 3;
+    if (active) {
+      ctx.setLineDash([14, 16]);
+      ctx.lineDashOffset = -t * 95;
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+
+function drawFloodgates(ctx, state) {
+  const t = state.worldTime;
+  for (const fg of state.floodgates) {
+    ctx.save();
+    if (fg.state === 'idle') {
+      // Recessed sluice track on aqueduct floor
+      drawRoundedRect(ctx, fg.x, fg.y, fg.w, fg.h, 6, 'rgba(34, 48, 52, 0.45)', 'rgba(130, 118, 86, 0.45)', 1.5);
+      ctx.fillStyle = 'rgba(196, 174, 126, 0.45)';
+      ctx.font = 'bold 9px "Segoe UI", Arial';
+      ctx.textAlign = 'center';
+      ctx.fillText(fg.label, fg.x + fg.w / 2, fg.y + fg.h / 2 + 3);
+      ctx.restore();
+      continue;
+    }
+
+    if (fg.state === 'warning') {
+      const blink = 0.45 + 0.5 * Math.abs(Math.sin(t * 10));
+      drawRoundedRect(ctx, fg.x, fg.y, fg.w, fg.h, 6, `rgba(214, 152, 52, ${0.22 * blink})`, `rgba(255, 200, 92, ${blink})`, 2.5);
+
+      // Hazard diagonal stripes
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(fg.x, fg.y, fg.w, fg.h);
+      ctx.clip();
+      ctx.strokeStyle = `rgba(255, 196, 86, ${0.42 * blink})`;
+      ctx.lineWidth = 6;
+      for (let y = fg.y - fg.w; y < fg.y + fg.h + fg.w; y += 22) {
+        ctx.beginPath();
+        ctx.moveTo(fg.x - 6, y);
+        ctx.lineTo(fg.x + fg.w + 6, y + 18);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      ctx.fillStyle = '#ffe299';
+      ctx.font = 'bold 9.5px "Segoe UI", Arial';
+      ctx.textAlign = 'center';
+      ctx.fillText('SILT!', fg.x + fg.w / 2, fg.y - 6);
+      ctx.restore();
+      continue;
+    }
+
+    // Active silted floodgate surge
+    const g = ctx.createLinearGradient(fg.x, fg.y, fg.x + fg.w, fg.y);
+    g.addColorStop(0, '#5e4523');
+    g.addColorStop(0.5, '#9e7535');
+    g.addColorStop(1, '#5e4523');
+    drawRoundedRect(ctx, fg.x, fg.y, fg.w, fg.h, 6, g, '#ffbf5e', 2.8);
+
+    // Churning horizontal silt lock bars
+    ctx.fillStyle = 'rgba(42, 28, 12, 0.72)';
+    for (let y = fg.y + 10; y < fg.y + fg.h - 10; y += 24) {
+      const shift = Math.sin(t * 7 + y) * 3;
+      ctx.fillRect(fg.x + 4 + shift, y, fg.w - 8, 7);
+    }
+
+    ctx.fillStyle = '#ffdf9a';
+    ctx.font = 'bold 9.5px "Segoe UI", Arial';
+    ctx.textAlign = 'center';
+    ctx.fillText('ACTIVE', fg.x + fg.w / 2, fg.y - 6);
+    ctx.restore();
+  }
+}
+
+function drawGuidedHints(ctx, state) {
+  if (!state.def.guided) return;
+  const t = state.worldTime;
+  const pulse = 1 + Math.sin(t * 5) * 0.14;
+
+  // Step 1: point at S1 until first toggle
+  const s1 = state.switches[0];
+  const anyOn = state.switches.some(s => s.on);
+  const allOpen = state.doors.every(d => d.open);
+  const lowEmber = state.embers.find(e => e.heat < 38);
+
+  let target = null;
+  let text = '';
+  let color = '#ffe082';
+
+  if (allOpen) {
+    target = { x: state.def.exit.x, y: state.def.exit.y, r: state.def.exit.r + 12 };
+    text = 'WALK TO EXIT!';
+    color = '#74ffbe';
+  } else if (lowEmber) {
+    target = { x: lowEmber.x, y: lowEmber.y, r: lowEmber.r + 16 };
+    text = 'STOKE EMBER (E / CLICK)';
+    color = '#ffaa62';
+  } else if (!anyOn && s1) {
+    target = { x: s1.x, y: s1.y, r: s1.r + 14 };
+    text = 'STEP 1: CLICK / PRESS 1';
+    color = '#ffe082';
+  } else if (state.switches.some(s => !s.on && s.lockTimer <= 0)) {
+    const offSw = state.switches.find(s => !s.on && s.lockTimer <= 0);
+    target = { x: offSw.x, y: offSw.y, r: offSw.r + 14 };
+    text = `BOOST: TOGGLE ${offSw.label}`;
+    color = '#ffe082';
+  }
+
+  if (!target) return;
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.arc(target.x, target.y, target.r * pulse, 0, Math.PI * 2);
+  ctx.stroke();
+
+  const bw = 166;
+  drawRoundedRect(ctx, target.x - bw / 2, target.y - target.r - 36, bw, 22, 6, 'rgba(6, 20, 27, 0.92)', color, 1.5);
+  ctx.fillStyle = color;
+  ctx.font = 'bold 10.5px "Segoe UI", Arial';
+  ctx.textAlign = 'center';
+  ctx.fillText(text, target.x, target.y - target.r - 21);
+  ctx.restore();
+}
+
+function drawEmpEffects(ctx, state) {
+  // Expanding shockwave rings
+  for (const w of state.emp.waves) {
+    const alpha = Math.max(0, w.life / w.maxLife);
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(w.x, w.y, w.r, 0, Math.PI * 2);
+    ctx.strokeStyle = `rgba(186, 128, 255, ${alpha * 0.85})`;
+    ctx.lineWidth = 7 * alpha + 2;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(w.x, w.y, Math.max(4, w.r - 12), 0, Math.PI * 2);
+    ctx.strokeStyle = `rgba(103, 216, 255, ${alpha * 0.6})`;
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Screen edge violet wash on pulse fire
+  if (state.emp.flash > 0.02) {
+    ctx.fillStyle = `rgba(170, 108, 255, ${state.emp.flash * 0.16})`;
+    ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+  }
+
+  // Locked switch electric cage & countdown arc
+  const t = state.worldTime;
+  for (const s of state.switches) {
+    if (s.lockTimer <= 0) continue;
+    const maxLock = state.def.emp.lockDuration;
+    const frac = Math.min(1, s.lockTimer / maxLock);
+
+    ctx.save();
+    ctx.translate(s.x, s.y);
+
+    ctx.beginPath();
+    ctx.arc(0, 0, s.r + 11, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * frac);
+    ctx.strokeStyle = '#df98ff';
+    ctx.lineWidth = 4;
+    ctx.stroke();
+
+    // Jagged spark lightning arcs around locked switch
+    ctx.strokeStyle = '#8ef0ff';
+    ctx.lineWidth = 2;
+    for (let i = 0; i < 3; i++) {
+      const a0 = t * 8 + i * 2.1;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a0) * (s.r - 3), Math.sin(a0) * (s.r - 3));
+      ctx.lineTo(Math.cos(a0 + 0.35) * (s.r + 9), Math.sin(a0 + 0.35) * (s.r + 9));
+      ctx.lineTo(Math.cos(a0 + 0.7) * (s.r + 2), Math.sin(a0 + 0.7) * (s.r + 2));
+      ctx.stroke();
+    }
+
+    drawRoundedRect(ctx, -28, -s.r - 28, 56, 17, 4, 'rgba(42, 16, 62, 0.94)', '#d98eff', 1.2);
+    ctx.fillStyle = '#f8e6ff';
+    ctx.font = 'bold 10px "Segoe UI", Arial';
+    ctx.textAlign = 'center';
+    ctx.fillText(`🔒 ${s.lockTimer.toFixed(1)}s`, 0, -s.r - 16);
+    ctx.restore();
+  }
+}
+
+function drawVfxOverlay(ctx, state) {
+  // Particles (ember sparks, steam plumes, silt swirls)
+  for (const p of state.particles) {
+    const a = Math.max(0, p.life / p.maxLife);
+    ctx.save();
+    ctx.globalAlpha = a;
+    ctx.fillStyle = p.color;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  drawEmpEffects(ctx, state);
+  drawGuidedHints(ctx, state);
+
+  // Floating callout popups
+  for (const pop of state.popups) {
+    const a = Math.min(1, (pop.life / pop.maxLife) * 1.4);
+    ctx.save();
+    ctx.globalAlpha = a;
+    ctx.font = 'bold 12px "Segoe UI", Arial';
+    ctx.textAlign = 'center';
+    ctx.strokeStyle = 'rgba(5, 16, 22, 0.9)';
+    ctx.lineWidth = 4;
+    ctx.strokeText(pop.text, pop.x, pop.y);
+    ctx.fillStyle = pop.color;
+    ctx.fillText(pop.text, pop.x, pop.y);
+    ctx.restore();
+  }
+
+  // Hover tooltip for mouse players
+  if (state.hover) {
+    const h = state.hover;
+    const w = 136;
+    const bx = Math.max(28, Math.min(WORLD_W - w - 28, h.x - w / 2));
+    const by = Math.max(46, h.y - 52);
+    drawRoundedRect(ctx, bx, by, w, 22, 6, 'rgba(6, 21, 28, 0.92)', '#63dcd1', 1.4);
+    ctx.fillStyle = '#eafffc';
+    ctx.font = 'bold 10.5px "Segoe UI", Arial';
+    ctx.textAlign = 'center';
+    ctx.fillText(h.label, bx + w / 2, by + 15);
+  }
+}
+
 function renderGame(ctx, state) {
   ctx.save();
   if (state.screenShake > 0.2) {
