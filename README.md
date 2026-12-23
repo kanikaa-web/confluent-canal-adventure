@@ -26,8 +26,10 @@ A single-screen **2D HTML5 Canvas / JavaScript** harvest-driven simulation set i
 | **Cooling Embers** | Heat decays over time (faster when linked switches are open). Click any ember to remote-stoke (`+28%`), or walk close and press `E`/`Space` (`+44%`). If all embers hit `0%` before doors open, it triggers a thermal blackout loss. |
 | **Confluent-Canal Thermopiles** | Hot ember runoff meets cool delta water at each thermopile node to harvest `ΔT` temperature gradients into electrical wattage. Feeding two hot streams into the same hub unlocks a confluence synergy bonus. |
 | **Periodic EMP Pulses** | When the EMP gauge reaches zero, an electromagnetic shockwave expands across the aqueduct and **temporarily locks the most recently toggled switch**, displayed with an electric cage and live countdown ring. |
-| **Silted Floodgate Locks** | Gates telegraph with flashing amber stripes (`warning`) before surging murky silt (`active`). Standing inside damages suit integrity and knocks the engineer back; active gates also throttle nearby thermopile output. |
+| **Silted Floodgate Locks** | Gates telegraph with flashing amber stripes and radial progress arcs (`warning`) before surging murky silt (`active`). Standing inside damages suit integrity and knocks the engineer back; active gates throttle nearby thermopile output and leave a temporary **silt slick** that slows movement (`0.68×`) with murky splash particles. |
+| **Thermal Surge Core** | Periodically spawns on safe aqueduct decks. Collect it to boost **all embers `+22%`** and restore **`+10%` integrity**. |
 | **Auxiliary Doors & Exit** | Doors charge up to `100%` and slide open permanently once powered. Step through the open doors to the glowing east exit gate to clear the level. |
+| **Best Times & Stars** | Saves fastest clear time and `1–3★` efficiency ratings per level in `localStorage` (displayed directly on the header level pills). |
 
 ---
 
@@ -35,9 +37,10 @@ A single-screen **2D HTML5 Canvas / JavaScript** harvest-driven simulation set i
 
 - **Move:** `W A S D` or `Arrow Keys` (or mobile direction pad)
 - **Toggle Switch / Stoke Ember:** `E` / `Space` when nearby, or **click directly** on any switch or ember
-- **Quick-Switch Hotkeys:** `1`, `2`, `3`, `4`
+- **Quick-Switch Hotkeys:** `1`, `2`, `3`, `4` (and `Q` to toggle the next alternate unlocked switch)
+- **Quick-Stoke Coldest Ember:** `F`
 - **Restart Level:** `R`
-- **Pause / Resume:** `Esc` or `P`
+- **Pause / Resume:** `Esc` or `P` (auto-pauses when switching browser tabs)
 - **Mute / Unmute SFX:** `M` or header `SFX` button
 
 ---
