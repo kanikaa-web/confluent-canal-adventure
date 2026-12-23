@@ -353,7 +353,9 @@ function updateEmpSystem(dt) {
   }
 
   // Countdown to next EMP pulse
+  const prevSec = Math.ceil(state.emp.timer);
   state.emp.timer -= dt;
+  const newSec = Math.ceil(state.emp.timer);
   const wasWarning = state.emp.warning;
   state.emp.warning = state.emp.timer <= empDef.warnTime;
 
@@ -365,6 +367,8 @@ function updateEmpSystem(dt) {
         ? `EMP WARNING! ${lastSw.label} will lock in ${empDef.warnTime.toFixed(0)}s.`
         : `EMP WARNING! Pulse incoming in ${empDef.warnTime.toFixed(0)}s.`
     );
+  } else if (state.emp.warning && newSec < prevSec && newSec >= 1) {
+    if (typeof HydraAudio !== 'undefined' && HydraAudio.empTick) HydraAudio.empTick();
   }
 
   if (state.emp.timer <= 0) {

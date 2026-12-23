@@ -61,6 +61,16 @@ const HydraAudio = (() => {
       tone(860, 620, 0.14, 'sine', 0.05);
       tone(980, 720, 0.14, 'sine', 0.04, 0.18);
     },
+    empTick: () => {
+      tone(1040, 920, 0.06, 'sine', 0.032);
+    },
+    surgeCore: () => {
+      tone(587, 784, 0.12, 'triangle', 0.075, 0);
+      tone(880, 1174, 0.18, 'sine', 0.065, 0.08);
+    },
+    siltStep: () => {
+      tone(130, 82, 0.08, 'triangle', 0.025);
+    },
     empFire: () => {
       tone(520, 65, 0.55, 'sawtooth', 0.09);
       tone(1100, 160, 0.42, 'sine', 0.055);
